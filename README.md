@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/casia-mais-drl.png" width="500" alt="CASIA · State Key Laboratory of Multimodal Artificial Intelligence Systems (SKL-MAIS) · DRL CASIA">
+</p>
+
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
