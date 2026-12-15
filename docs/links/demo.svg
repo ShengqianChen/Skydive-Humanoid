@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Watch demo" viewBox="-2 -2 146 40" width="146" height="40">
+  <title>Watch demo</title>
+  <rect x="0.5" y="0.5" width="141" height="35" rx="7" fill="#0e1c30" stroke="#405069"/>
+  <g transform="translate(13 8)" fill="none" stroke="#61edd5" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="10" cy="10" r="8.2"/><path d="M8.1 6.4l5.7 3.6-5.7 3.6Z" stroke="none" fill="#61edd5"/></g>
+  <text x="84.5" y="23.1" text-anchor="middle" fill="#f4faff" font-family="Arial, Helvetica, Microsoft YaHei, sans-serif" font-size="14" font-weight="bold">Watch demo</text>
+</svg>

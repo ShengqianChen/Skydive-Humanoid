@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unitree G1 · 源策 Anchor 1 全身与灵巧手控制台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Unitree G1 · Anchor 1 五点全身控制台</h1>
+      </div>
+      <div class="top-controls">
+        <div class="step-selector" role="group" aria-label="场景切换">
+          <span class="mini-label">场景</span>
+          <button class="chip-btn active" data-action="scene_drawer" id="btnSceneDrawer">可乐→抽屉</button>
+          <button class="chip-btn" data-action="scene_plate" id="btnScenePlate">可乐→蓝盘子</button>
+        </div>
+        <div class="step-selector" role="group" aria-label="步幅档位">
+          <span class="mini-label">步幅</span>
+          <button class="chip-btn" data-action="step_fine" id="btnStepFine">精细 2cm</button>
+          <button class="chip-btn active" data-action="step_medium" id="btnStepMedium">标准 4cm</button>
+          <button class="chip-btn" data-action="step_large" id="btnStepLarge">大步 7cm</button>
+        </div>
+        <button class="util-btn" data-action="hold" id="btnHold">保持稳定</button>
+        <button class="util-btn danger" data-action="reset" id="btnReset">重置场景</button>
+      </div>
+    </header>
+
+    <!-- Onboard RGB and depth -->
+    <section class="camera-grid">
+      <div class="cam-card">
+        <div class="cam-header">
+          <span class="cam-title">1. 头部相机 RGB · D435i (koda_front)</span>
+          <span class="cam-sub">机载第一人称彩色视角</span>
+        </div>
+        <div class="cam-viewport">
+          <img id="imgHead" alt="头部 D435i RGB 视角" />
+        </div>
+      </div>
+      <div class="cam-card">
+        <div class="cam-header">
+          <span class="cam-title">2. 头部相机深度 · D435i Depth</span>
+          <span class="cam-sub">同视角真实深度（暖近 / 冷远）</span>
+        </div>
+        <div class="cam-viewport">
+          <img id="imgDepth" alt="头部 D435i 深度视角" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Onboard Telemetry Bar -->
+    <section class="telemetry-bar">
+      <div class="tel-item">
+        <span class="tel-k">执行步数</span>
+        <span class="tel-v" id="valStepCount">0</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-k">本体平衡</span>
+        <span class="tel-v ok" id="valRobotStable">稳定站立</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-k">骨盆高度</span>
+        <span class="tel-v mono" id="valPelvisZ">79.0 cm</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-k">接触状态</span>
+        <span class="tel-v" id="valGrippers">左:张开 | 右:张开</span>
+      </div>
+      <div class="tel-item grow">
+        <span class="tel-k">最近动作</span>
+        <span class="tel-v" id="valLastAction">已就绪</span>
+        <span class="tel-warn" id="valWarning"></span>
+      </div>
+      <div class="rec-controls">
+        <span class="rec-status" id="recStatus" aria-live="polite">准备中</span>
+        <a id="downloadClip" hidden download>下载录像</a>
+        <button id="videoBtn" type="button" data-action="video_stop" disabled>停止并保存</button>
+      </div>
+    </section>
+
+    <!-- Main 4-Column Control Deck -->
+    <main class="control-deck">
+      <!-- 1. Locomotion + Squat -->
+      <section class="panel panel-walk">
+        <div class="panel-head">
+          <h2>① 下肢走路 &amp; 下蹲</h2>
+          <span class="panel-tag">走 <b id="tagWalkCm">8</b>cm · 蹲 <b id="tagSquatCm">5</b>cm</span>
+        </div>
+        <div class="dpad">
+          <div></div>
+          <button class="act-btn walk" data-action="walk_forward">前进 ↑</button>
+          <div></div>
+          <button class="act-btn walk" data-action="walk_left">左移 ←</button>
+          <div class="dpad-center">双足<br/>步态</div>
+          <button class="act-btn walk" data-action="walk_right">右移 →</button>
+          <div></div>
+          <button class="act-btn walk" data-action="walk_backward">后退 ↓</button>
+          <div></div>
+        </div>
+        <div class="sub-row four-col">
+          <button class="act-btn walk-sec" data-action="turn_left">左转 ↺</button>
+          <button class="act-btn walk-sec" data-action="turn_right">右转 ↻</button>
+          <button class="act-btn squat-down" data-action="squat_down">下蹲 ⬇</button>
+          <button class="act-btn squat-up" data-action="squat_up">起身 ⬆</button>
+        </div>
+      </section>
+
+      <!-- 2. Waist -->
+      <section class="panel panel-waist">
+        <div class="panel-head">
+          <h2>② 腰部姿态 (Waist)</h2>
+          <span class="panel-tag">弯腰 / 转腰 / 侧倾</span>
+        </div>
+        <div class="dpad">
+          <div></div>
+          <button class="act-btn waist" data-action="waist_forward">前倾弯腰 ↑</button>
+          <div></div>
+          <button class="act-btn waist" data-action="waist_left">腰部左转 ←</button>
+          <button class="act-btn waist-mid" data-action="waist_reset">回正</button>
+          <button class="act-btn waist" data-action="waist_right">腰部右转 →</button>
+          <div></div>
+          <button class="act-btn waist" data-action="waist_backward">后仰起身 ↓</button>
+          <div></div>
+        </div>
+        <div class="sub-row two-col">
+          <button class="act-btn waist-sec" data-action="waist_roll_left">腰部左倾 ↙</button>
+          <button class="act-btn waist-sec" data-action="waist_roll_right">腰部右倾 ↘</button>
+        </div>
+      </section>
+
+      <!-- 3. Right Arm EEF + Right Gripper -->
+      <section class="panel panel-right featured">
+        <div class="panel-head">
+          <h2>③ 右臂 EEF &amp; 右灵巧手</h2>
+          <span class="panel-tag">每次 <b id="tagRightCm">4</b>cm</span>
+        </div>
+        <div class="arm-layout">
+          <div class="dpad">
+            <div></div>
+            <button class="act-btn right-arm" data-action="right_forward">右臂前伸 ↑</button>
+            <div></div>
+            <button class="act-btn right-arm" data-action="right_left">右臂左移 ←</button>
+            <div class="dpad-center">右腕<br/>EEF</div>
+            <button class="act-btn right-arm" data-action="right_right">右臂右移 →</button>
+            <div></div>
+            <button class="act-btn right-arm" data-action="right_backward">右臂收回 ↓</button>
+            <div></div>
+          </div>
+          <div class="z-col">
+            <button class="act-btn right-z" data-action="right_up">右臂抬高 ⬆</button>
+            <button class="act-btn right-z" data-action="right_down">右臂放低 ⬇</button>
+            <div class="rot-pair">
+              <button class="act-btn right-rot" data-action="right_roll_in">腕内旋</button>
+              <button class="act-btn right-rot" data-action="right_roll_out">腕外旋</button>
+            </div>
+          </div>
+        </div>
+        <div class="sub-row three-col gripper-row">
+          <button class="act-btn grip-open" data-action="right_open" id="btnRightOpen">右手张开</button>
+          <button class="act-btn grip-half" data-action="right_half" id="btnRightHalf">右手预弯</button>
+          <button class="act-btn grip-grasp" data-action="right_grasp" id="btnRightGrasp">右手包握</button>
+        </div>
+      </section>
+
+      <!-- 4. Left Arm EEF + Left Gripper -->
+      <section class="panel panel-left">
+        <div class="panel-head">
+          <h2>④ 左臂 EEF &amp; 左灵巧手</h2>
+          <span class="panel-tag">每次 <b id="tagLeftCm">4</b>cm</span>
+        </div>
+        <div class="arm-layout">
+          <div class="dpad">
+            <div></div>
+            <button class="act-btn left-arm" data-action="left_forward">左臂前伸 ↑</button>
+            <div></div>
+            <button class="act-btn left-arm" data-action="left_left">左臂左移 ←</button>
+            <div class="dpad-center">左腕<br/>EEF</div>
+            <button class="act-btn left-arm" data-action="left_right">左臂右移 →</button>
+            <div></div>
+            <button class="act-btn left-arm" data-action="left_backward">左臂收回 ↓</button>
+            <div></div>
+          </div>
+          <div class="z-col">
+            <button class="act-btn left-z" data-action="left_up">左臂抬高 ⬆</button>
+            <button class="act-btn left-z" data-action="left_down">左臂放低 ⬇</button>
+            <div class="rot-pair">
+              <button class="act-btn left-rot" data-action="left_roll_in">腕内旋</button>
+              <button class="act-btn left-rot" data-action="left_roll_out">腕外旋</button>
+            </div>
+          </div>
+        </div>
+        <div class="sub-row three-col gripper-row">
+          <button class="act-btn grip-open" data-action="left_open" id="btnLeftOpen">左手张开</button>
+          <button class="act-btn grip-half" data-action="left_half" id="btnLeftHalf">左手预弯</button>
+          <button class="act-btn grip-grasp" data-action="left_grasp" id="btnLeftGrasp">左手包握</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Non-intrusive executing banner -->
+  <div class="busy-toast" id="busyToast">执行物理仿真中...</div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

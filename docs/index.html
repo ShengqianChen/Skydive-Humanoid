@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skydive-Humanoid · Video demos</title>
+  <meta name="description" content="Watch a simulated Unitree G1 pick up a can in MuJoCo, then see the RGB and depth views in the Skydive control panel.">
+  <meta name="theme-color" content="#091121">
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #f2f8ff;
+      background: radial-gradient(ellipse at top right, #13354a, transparent 65%), #091121;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main { width: min(1040px, 95vw, 142vh); margin: auto; padding: clamp(16px, 4vh, 48px) 0 }
+    header, nav, footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+    header, footer { justify-content: space-between }
+    h1 { margin: 0; font-size: clamp(19px, 3vw, 30px); letter-spacing: -.045em }
+    h1::before {
+      content: ""; display: inline-block; width: .24em; height: .78em; margin: 0 1.15em 0 .18em;
+      background: #62f8cf; box-shadow: .36em 0 #62deef, .72em 0 #629df9; transform: skew(-18deg)
+    }
+    a { color: #78f4d8; text-decoration: none; font-weight: 600 }
+    a:hover { text-decoration: underline }
+    nav { margin: 22px 0 14px; gap: 8px }
+    nav a { padding: 9px 16px; background: #172841; color: #dfebfe; border-radius: 8px; font-size: 14px }
+    nav a[aria-current="true"] { color: #0a1a28; background: #69f2d7 }
+    video { display: block; width: 100%; background: #020714; aspect-ratio: 16/9; border-radius: 12px }
+    footer { padding-top: 16px; color: #bdcde0; font-size: 14px }
+    footer p { margin: 0 }
+    @media (max-width: 495px) {
+      main { width: 92vw }
+      header > a { font-size: 14px }
+      nav a { text-align: center; flex: auto; font-size: 13px; padding-inline: 8px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Skydive-Humanoid</h1>
+      <a href="https://github.com/ShengqianChen/Skydive-Humanoid">GitHub ↗</a>
+    </header>
+    <nav aria-label="Demonstrations">
+      <a href="#drawer" id="third-person">Third person · 1×</a>
+      <a href="#console" id="web-console">Web console · 10×</a>
+    </nav>
+    <video controls playsinline muted autoplay preload="metadata" aria-label="G1 simulation demo"
+           poster="media/drawer.jpg" src="media/g1-drawer.mp4"></video>
+    <footer>
+      <p id="caption" aria-live="polite">Unitree G1 in MuJoCo · Drawer task · 02:35</p>
+      <a href="media/g1-drawer.mp4" download id="download">Download MP4 ↓</a>
+    </footer>
+  </main>
+  <script>
+    const player = document.querySelector('video');
+    function selectVideo() {
+      const consoleView = location.hash === '#console';
+      const src = consoleView ? 'media/console.mp4' : 'media/g1-drawer.mp4';
+      document.getElementById('third-person').setAttribute('aria-current', String(!consoleView));
+      document.getElementById('web-console').setAttribute('aria-current', String(consoleView));
+      document.getElementById('download').href = src;
+      document.getElementById('caption').textContent = consoleView
+        ? 'Browser recording · Head RGB and depth · 01:04'
+        : 'Unitree G1 in MuJoCo · Drawer task · 02:35';
+      if (player.getAttribute('src') !== src) {
+        player.poster = consoleView ? 'media/console.jpg' : 'media/drawer.jpg';
+        player.src = src;
+        player.play().catch(() => {});
+      }
+    }
+    window.addEventListener('hashchange', selectVideo);
+    selectVideo();
+  </script>
+</body>
+</html>
