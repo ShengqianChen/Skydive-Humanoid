@@ -60,15 +60,15 @@
     const player = document.querySelector('video');
     function selectVideo() {
       const consoleView = location.hash === '#console';
-      const src = consoleView ? 'media/console.mp4' : 'media/g1-drawer.mp4';
+      const src = consoleView ? 'media/console.mp4?v=2' : 'media/g1-drawer.mp4';
       document.getElementById('third-person').setAttribute('aria-current', String(!consoleView));
       document.getElementById('web-console').setAttribute('aria-current', String(consoleView));
       document.getElementById('download').href = src;
       document.getElementById('caption').textContent = consoleView
-        ? 'Browser recording · Head RGB and depth · 01:04'
+        ? 'HD browser recording · Head RGB and depth · 01:04'
         : 'Unitree G1 in MuJoCo · Drawer task · 02:35';
       if (player.getAttribute('src') !== src) {
-        player.poster = consoleView ? 'media/console.jpg' : 'media/drawer.jpg';
+        player.poster = consoleView ? 'media/console.jpg?v=2' : 'media/drawer.jpg';
         player.src = src;
         player.play().catch(() => {});
       }
