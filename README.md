@@ -5,7 +5,7 @@
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#real"><img src="docs/media/real-robot.webp" alt="Skydive-Humanoid · Real Unitree G1 picks up a bottle and places it onto a blue plate using only onboard ego RGB-D, proprioception, and dexterous-hand tactile feedback." width="100%"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · Unitree G1 whole-body manipulation in MuJoCo and on real hardware." width="100%"></a>
 </p>
 
 <p align="center">

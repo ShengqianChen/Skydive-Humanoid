@@ -5,7 +5,7 @@
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#real"><img src="docs/media/real-robot.webp" alt="Skydive-Humanoid · 宇树 G1 真机仅依赖机载 Ego RGB-D、本体感知与灵巧手触觉反馈，由 Skydive 自主完成抓取并放到蓝色盘子上。" width="100%"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · 宇树 G1 仿真与真机全身操控演示。" width="100%"></a>
 </p>
 
 <p align="center">
