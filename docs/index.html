@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Skydive-Humanoid · Video demos</title>
-  <meta name="description" content="Watch a simulated Unitree G1 pick up a can in MuJoCo, then see the RGB and depth views in the Skydive control panel.">
+  <title>Skydive-Humanoid · Real-Robot &amp; MuJoCo Video Demos</title>
+  <meta name="description" content="Watch Skydive autonomously control a real Unitree G1 (using only ego RGB-D, onboard proprioception, and dexterous-hand tactile feedback) and MuJoCo simulations.">
   <meta name="theme-color" content="#091121">
   <link rel="icon" href="data:,">
   <style>
@@ -46,30 +46,50 @@
       <a href="https://github.com/ShengqianChen/Skydive-Humanoid">GitHub ↗</a>
     </header>
     <nav aria-label="Demonstrations">
-      <a href="#drawer" id="third-person">Third person · 1×</a>
-      <a href="#console" id="web-console">Web console · 10×</a>
+      <a href="#real" id="real-robot">Real Unitree G1 · 1×</a>
+      <a href="#drawer" id="third-person">Sim Third person · 1×</a>
+      <a href="#console" id="web-console">Sim Web console · 10×</a>
     </nav>
-    <video controls playsinline muted autoplay preload="metadata" aria-label="G1 simulation demo"
-           poster="media/drawer.jpg" src="media/g1-drawer.mp4"></video>
+    <video controls playsinline muted autoplay preload="metadata" aria-label="Skydive Unitree G1 demo"
+           poster="media/real-robot.jpg" src="media/real-robot.mp4"></video>
     <footer>
-      <p id="caption" aria-live="polite">Unitree G1 in MuJoCo · Drawer task · 02:35</p>
-      <a href="media/g1-drawer.mp4" download id="download">Download MP4 ↓</a>
+      <p id="caption" aria-live="polite">Real Unitree G1 · Ego RGB-D + Proprioception + Tactile Feedback only · 03:26</p>
+      <a href="media/real-robot.mp4" download id="download">Download MP4 ↓</a>
     </footer>
   </main>
   <script>
     const player = document.querySelector('video');
+    const VIDEOS = {
+      real: {
+        id: 'real-robot',
+        src: 'media/real-robot.mp4',
+        poster: 'media/real-robot.jpg',
+        caption: 'Real Unitree G1 · Ego RGB-D + Proprioception + Tactile Feedback only · 03:26',
+      },
+      drawer: {
+        id: 'third-person',
+        src: 'media/g1-drawer.mp4',
+        poster: 'media/drawer.jpg',
+        caption: 'Unitree G1 in MuJoCo · Drawer task · 02:35',
+      },
+      console: {
+        id: 'web-console',
+        src: 'media/console.mp4?v=2',
+        poster: 'media/console.jpg?v=2',
+        caption: 'HD browser recording · Head RGB and depth · 01:04',
+      },
+    };
     function selectVideo() {
-      const consoleView = location.hash === '#console';
-      const src = consoleView ? 'media/console.mp4?v=2' : 'media/g1-drawer.mp4';
-      document.getElementById('third-person').setAttribute('aria-current', String(!consoleView));
-      document.getElementById('web-console').setAttribute('aria-current', String(consoleView));
-      document.getElementById('download').href = src;
-      document.getElementById('caption').textContent = consoleView
-        ? 'HD browser recording · Head RGB and depth · 01:04'
-        : 'Unitree G1 in MuJoCo · Drawer task · 02:35';
-      if (player.getAttribute('src') !== src) {
-        player.poster = consoleView ? 'media/console.jpg?v=2' : 'media/drawer.jpg';
-        player.src = src;
+      const key = location.hash === '#drawer' ? 'drawer' : location.hash === '#console' ? 'console' : 'real';
+      const item = VIDEOS[key];
+      Object.entries(VIDEOS).forEach(([k, v]) => {
+        document.getElementById(v.id).setAttribute('aria-current', String(k === key));
+      });
+      document.getElementById('download').href = item.src;
+      document.getElementById('caption').textContent = item.caption;
+      if (player.getAttribute('src') !== item.src) {
+        player.poster = item.poster;
+        player.src = item.src;
         player.play().catch(() => {});
       }
     }

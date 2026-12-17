@@ -6,6 +6,7 @@ BrainCo dexterous hand gripper commands, tracked closed-loop by Anchor 1 ONNX.
 """
 from __future__ import annotations
 
+import base64
 import io
 import math
 import sys
@@ -24,6 +25,7 @@ KIT_ROOT = BASE_DIR / "g1_real2sim_anchor1_skydive_kit"
 if str(KIT_ROOT) not in sys.path:
     sys.path.insert(0, str(KIT_ROOT))
 
+from real_hardware.g1_pose_renderer import G1PoseRenderer
 from src.anchor1_policy import Anchor1Controller, quat_mul, quat_unit
 from src.real2sim_env import Real2SimG1Env
 
@@ -87,6 +89,11 @@ class G1AbstractRobotController:
         self.ctrl = Anchor1Controller(self.kit_root, reference_frame=reference_frame, intra_op_threads=4)
         self.env: Real2SimG1Env | None = None
         self._init_env_for_scene(scene_name)
+        try:
+            self.pose_renderer: G1PoseRenderer | None = G1PoseRenderer(kit_root=self.kit_root, width=340, height=230)
+        except Exception as exc:
+            print(f"[SimG1] 3D MuJoCo pose renderer unavailable (SVG fallback active): {exc}", flush=True)
+            self.pose_renderer = None
 
         self.step_profile: str = "medium"
         self.action_count: int = 0
@@ -767,6 +774,124 @@ class G1AbstractRobotController:
             "stage_text": stage,
         }
 
+    def _build_sim_proprio(self, task: dict[str, Any]) -> dict[str, Any]:
+        """Build the same proprioception HUD payload in MuJoCo simulation mode."""
+        body_map = {
+            "pelvis": "pelvis",
+            "torso": "torso_link",
+            "l_shoulder": "left_shoulder_pitch_link",
+            "l_elbow": "left_elbow_link",
+            "l_wrist": "left_wrist_yaw_link",
+            "r_shoulder": "right_shoulder_pitch_link",
+            "r_elbow": "right_elbow_link",
+            "r_wrist": "right_wrist_yaw_link",
+            "l_hip": "left_hip_pitch_link",
+            "l_knee": "left_knee_link",
+            "l_ankle": "left_ankle_roll_link",
+            "r_hip": "right_hip_pitch_link",
+            "r_knee": "right_knee_link",
+            "r_ankle": "right_ankle_roll_link",
+        }
+        s = self.state
+        pelv = np.asarray(s["pelvis_pos"], dtype=np.float64)
+        fwd, right = self._robot_axes_xy()
+        left = -right
+
+        def to_body_yaw_aligned(wpos: np.ndarray) -> np.ndarray:
+            d = wpos - pelv
+            return np.array(
+                [float(np.dot(d[:2], fwd[:2])), float(np.dot(d[:2], left[:2])), float(wpos[2])],
+                dtype=np.float64,
+            )
+
+        pts: dict[str, np.ndarray] = {}
+        for k, bname in body_map.items():
+            bid = self.env.model.body(bname).id
+            pts[k] = to_body_yaw_aligned(self.env.data.xpos[bid].copy())
+
+        torso_bid = self.env.model.body("torso_link").id
+        torso_wrot = self.env.data.xmat[torso_bid].reshape(3, 3)
+        head_w = self.env.data.xpos[torso_bid] + torso_wrot @ np.array([0.03, 0.0, 0.36])
+        cam_w = self.env.data.xpos[torso_bid] + torso_wrot @ np.array([0.08, 0.0, 0.41])
+        pts["head"] = to_body_yaw_aligned(head_w)
+        pts["d435i"] = to_body_yaw_aligned(cam_w)
+
+        torso_fwd_w = torso_wrot[:, 0]
+        torso_up_w = torso_wrot[:, 2]
+        torso_pitch_deg = math.degrees(math.asin(float(np.clip(-torso_fwd_w[2], -1.0, 1.0))))
+        torso_roll_deg = math.degrees(math.atan2(float(np.dot(torso_up_w[:2], right[:2])), float(torso_up_w[2])))
+        tilt_deg = math.degrees(math.acos(float(np.clip(torso_up_w[2], -1.0, 1.0))))
+
+        l_rel = pts["l_wrist"] - pts["pelvis"]
+        r_rel = pts["r_wrist"] - pts["pelvis"]
+
+        wrapped = set(task.get("wrapped", []))
+        preset_closure = {
+            "open": [4, 4, 4, 4, 4],
+            "half": [45, 45, 48, 48, 45],
+            "grasp": [78, 86, 95, 95, 92],
+        }
+
+        def sim_hand(side: str, preset: str) -> dict[str, Any]:
+            is_wrap = side in wrapped
+            if is_wrap:
+                code, lbl, cf, normals = "grasped", "已包住目标 (仿真接触)", 4, [180, 210, 220, 190, 90]
+            elif preset == "grasp":
+                code, lbl, cf, normals = "empty_grasp", "疑似抓空 (无接触)", 0, [0, 0, 0, 0, 0]
+            elif preset == "half":
+                code, lbl, cf, normals = "half", "预弯", 0, [0, 0, 0, 0, 0]
+            else:
+                code, lbl, cf, normals = "open", "张开", 0, [0, 0, 0, 0, 0]
+            return {
+                "enabled": True,
+                "tactile_enabled": True,
+                "preset": preset,
+                "finger_closure_5": list(preset_closure.get(preset, [0, 0, 0, 0, 0])),
+                "touch_normals_5": normals,
+                "contact_fingers": cf,
+                "status_code": code,
+                "status_label": lbl,
+            }
+
+        receipt_level = "warn" if self.last_action_warning else "ok"
+        receipt_text = (
+            f"{self.last_action_label} · {self.last_action_warning}"
+            if self.last_action_warning
+            else f"{self.last_action_label} · {task.get('stage_text', '')}"
+        )
+        return {
+            "skeleton": {
+                "joints": {k: [round(float(v), 3) for v in arr] for k, arr in pts.items()},
+                "pelvis_z_fk_cm": round(float(pts["pelvis"][2]) * 100.0, 1),
+                "torso_pitch_deg": round(torso_pitch_deg, 1),
+                "torso_roll_deg": round(torso_roll_deg, 1),
+                "d435i_pitch_deg": round(-45.0 - torso_pitch_deg, 1),
+            },
+            "imu_rpy_deg": [round(torso_roll_deg, 1), round(torso_pitch_deg, 1), 0.0],
+            "waist_rpy_deg": [round(torso_roll_deg, 1), round(torso_pitch_deg, 1), 0.0],
+            "tilt_deg": round(tilt_deg, 1),
+            "pelvis_z_cm": round(float(pelv[2]) * 100.0, 1),
+            "hand_rel_actual": {
+                "left": [round(float(v), 3) for v in l_rel],
+                "right": [round(float(v), 3) for v in r_rel],
+            },
+            "hand_rel_target": {
+                "left": [round(float(v), 3) for v in l_rel],
+                "right": [round(float(v), 3) for v in r_rel],
+            },
+            "clamped_edges": {"left": [], "right": []},
+            "workspace_bounds": {
+                "x_min": 0.14, "x_max": 0.48, "y_base": 0.15, "y_slope": 0.42, "y_max": 0.32,
+                "z_lo": -0.08, "z_hi": 0.24,
+            },
+            "hands": {
+                "hand_type": "brainco_sim",
+                "left": sim_hand("left", self.left_gripper_state),
+                "right": sim_hand("right", self.right_gripper_state),
+            },
+            "last_receipt": {"level": receipt_level, "text": receipt_text},
+        }
+
     def get_status_dict(self) -> dict[str, Any]:
         with self._lock:
             s = self.state
@@ -792,6 +917,7 @@ class G1AbstractRobotController:
                     "up_cm": round(float(d[2]) * 100.0, 1),
                 }
 
+            task = self._eval_task()
             return {
                 "scene_name": self.scene_name,
                 "action_count": self.action_count,
@@ -805,7 +931,8 @@ class G1AbstractRobotController:
                 "right_gripper": self.right_gripper_state,
                 "last_action": self.last_action_label,
                 "warning": self.last_action_warning,
-                "task": self._eval_task(),
+                "proprio": self._build_sim_proprio(task),
+                "task": task,
                 "telemetry": {
                     "pelvis_xyz": [round(float(x), 3) for x in s["pelvis_pos"]],
                     "right_wrist_xyz": [round(float(x), 3) for x in s["right_wrist_pos"]],
@@ -897,6 +1024,34 @@ class G1AbstractRobotController:
             im.save(buf, format="JPEG", quality=quality)
             return buf.getvalue()
 
+    def render_pose_views_b64(self, force: bool = False) -> dict[str, str]:
+        """Render clean studio 3D MuJoCo G1 Front & Side views matching live simulation qpos."""
+        if self.pose_renderer is None or self.env is None:
+            return {}
+        with self._lock:
+            q29 = np.asarray(self.state["body_q"], dtype=np.float64)
+            pelv_q = np.asarray(self.state["pelvis_quat_wxyz"], dtype=np.float64)
+            pelv_z = float(self.state["pelvis_pos"][2])
+            l_hand_q = self.env.data.qpos[29:40].copy() if self.env.data.qpos.shape[0] >= 58 else None
+            r_hand_q = self.env.data.qpos[47:58].copy() if self.env.data.qpos.shape[0] >= 58 else None
+            self.pose_renderer.update_pose(
+                q29,
+                pelvis_quat_wxyz=pelv_q,
+                pelvis_z=pelv_z,
+                raw_hand_qpos_left=l_hand_q,
+                raw_hand_qpos_right=r_hand_q,
+            )
+            pair = self.pose_renderer.render_front_and_side(quality=84)
+            if pair is None:
+                return {}
+            f_jpg, s_jpg = pair
+            return {
+                "pose_front": "data:image/jpeg;base64," + base64.b64encode(f_jpg).decode("ascii"),
+                "pose_side": "data:image/jpeg;base64," + base64.b64encode(s_jpg).decode("ascii"),
+            }
+
     def close(self) -> None:
         with self._lock:
+            if self.pose_renderer is not None:
+                self.pose_renderer.close()
             self.env.close()

@@ -11,11 +11,12 @@
     <!-- Top Header Bar -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-dot"></span>
-        <h1>Unitree G1 · Anchor 1 五点全身控制台</h1>
+        <span class="brand-dot" id="brandDot"></span>
+        <h1>Unitree G1 · 全身与灵巧手控制台</h1>
+        <span class="mode-badge" id="modeBadge">SIM</span>
       </div>
       <div class="top-controls">
-        <div class="step-selector" role="group" aria-label="场景切换">
+        <div class="step-selector" id="sceneSelector" role="group" aria-label="场景切换">
           <span class="mini-label">场景</span>
           <button class="chip-btn active" data-action="scene_drawer" id="btnSceneDrawer">可乐→抽屉</button>
           <button class="chip-btn" data-action="scene_plate" id="btnScenePlate">可乐→蓝盘子</button>
@@ -28,15 +29,35 @@
         </div>
         <button class="util-btn" data-action="hold" id="btnHold">保持稳定</button>
         <button class="util-btn danger" data-action="reset" id="btnReset">重置场景</button>
+        <button class="util-btn estop" data-action="estop" id="btnEstop" hidden>阻尼停止 STOP</button>
       </div>
     </header>
+
+    <!-- Anchor 1 Real-Robot Session Flow Bar (hidden in sim mode) -->
+    <section class="anchor-flow-bar" id="anchorFlowBar" hidden>
+      <div class="anchor-steps">
+        <span class="anchor-title">Anchor 1 真机流程</span>
+        <span class="anchor-pill" id="pillReady">1. READY_FOR_STAND</span>
+        <span class="anchor-arrow">→</span>
+        <span class="anchor-pill" id="pillStanding">2. STANDING 策略站立</span>
+        <span class="anchor-arrow">→</span>
+        <span class="anchor-pill" id="pillTracking">3. TRACKING 网页控制</span>
+        <span class="anchor-pill stopped" id="pillStopped" hidden>STOPPED 阻尼已锁存</span>
+      </div>
+      <div class="anchor-actions">
+        <button class="flow-btn primary" data-action="anchor_prepare" id="btnAnchorPrepare">① 准备站立 (S)</button>
+        <button class="flow-btn start" data-action="anchor_start" id="btnAnchorStart">② 启用控制 (Enter)</button>
+        <button class="flow-btn warn" data-action="anchor_pause" id="btnAnchorPause">暂停回站立 (O)</button>
+        <button class="flow-btn stop" data-action="anchor_stop" id="btnAnchorStop">阻尼退出 STOP (X)</button>
+      </div>
+    </section>
 
     <!-- Onboard RGB and depth -->
     <section class="camera-grid">
       <div class="cam-card">
         <div class="cam-header">
-          <span class="cam-title">1. 头部相机 RGB · D435i (koda_front)</span>
-          <span class="cam-sub">机载第一人称彩色视角</span>
+          <span class="cam-title" id="camTitleRgb">1. 头部相机 RGB · D435i</span>
+          <span class="cam-sub" id="camSubRgb">机载第一人称彩色视角</span>
         </div>
         <div class="cam-viewport">
           <img id="imgHead" alt="头部 D435i RGB 视角" />
@@ -44,11 +65,82 @@
       </div>
       <div class="cam-card">
         <div class="cam-header">
-          <span class="cam-title">2. 头部相机深度 · D435i Depth</span>
-          <span class="cam-sub">同视角真实深度（暖近 / 冷远）</span>
+          <span class="cam-title" id="camTitleDepth">2. 头部相机深度 · D435i Depth</span>
+          <span class="cam-sub" id="camSubDepth">同视角真实深度（暖近 / 冷远）</span>
         </div>
         <div class="cam-viewport">
           <img id="imgDepth" alt="头部 D435i 深度视角" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Proprioception HUD (Full-Body Front/Side + Top-Down Radar + Dual Tactile + Receipt) -->
+    <section class="proprio-hud" id="proprioHud" aria-label="机器人可视化本体感知">
+      <!-- 1. Full-Body Front View (3D MuJoCo G1 Mesh) -->
+      <div class="hud-card">
+        <div class="hud-head">
+          <span class="hud-title">全身姿态 · 正面 (3D G1)</span>
+          <span class="hud-badge" id="hudFrontBadge">倾角 0.0°</span>
+        </div>
+        <div class="hud-svg-wrap pose-3d-wrap">
+          <img id="imgPoseFront" class="pose-3d-img" alt="G1 3D 正面全身姿态" hidden />
+          <svg id="svgFrontPose" viewBox="0 0 210 150" preserveAspectRatio="xMidYMid meet"></svg>
+          <span class="pose-corner left">← 右(R)</span>
+          <span class="pose-corner right">左(L) →</span>
+        </div>
+      </div>
+
+      <!-- 2. Full-Body Side View (3D MuJoCo G1 Mesh) -->
+      <div class="hud-card">
+        <div class="hud-head">
+          <span class="hud-title">全身姿态 · 侧面 (3D G1)</span>
+          <span class="hud-badge" id="hudSideBadge">前倾 0° · 79cm</span>
+        </div>
+        <div class="hud-svg-wrap pose-3d-wrap">
+          <img id="imgPoseSide" class="pose-3d-img" alt="G1 3D 侧面全身姿态" hidden />
+          <svg id="svgSidePose" viewBox="0 0 230 150" preserveAspectRatio="xMidYMid meet"></svg>
+          <span class="pose-corner right">前方 (+X) →</span>
+        </div>
+      </div>
+
+      <!-- 3. Top-Down Dual-Arm Workspace Radar -->
+      <div class="hud-card">
+        <div class="hud-head">
+          <span class="hud-title">双臂俯视雷达 (X-Y)</span>
+          <span class="hud-badge ok" id="hudRadarBadge">D435i 视野内</span>
+        </div>
+        <div class="hud-svg-wrap">
+          <svg id="svgTopRadar" viewBox="0 0 220 150" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <!-- 4. Dual Tactile Hand Status + Action Receipt -->
+      <div class="hud-card hud-tactile-card">
+        <div class="hud-head">
+          <span class="hud-title">双灵巧手触觉 &amp; 动作回执</span>
+          <span class="hud-badge" id="hudHandsMeta">Revo2Touch</span>
+        </div>
+        <div class="tactile-body">
+          <div class="hands-pair">
+            <div class="hand-box left-box" id="handBoxLeft">
+              <div class="hand-box-top">
+                <span class="hand-side left">左手 L</span>
+                <span class="hand-pill open" id="pillHandLeft">张开</span>
+              </div>
+              <div class="finger-row" id="fingersLeft"></div>
+            </div>
+            <div class="hand-box right-box" id="handBoxRight">
+              <div class="hand-box-top">
+                <span class="hand-side right">右手 R</span>
+                <span class="hand-pill open" id="pillHandRight">张开</span>
+              </div>
+              <div class="finger-row" id="fingersRight"></div>
+            </div>
+          </div>
+          <div class="receipt-bar info" id="hudReceiptBar">
+            <span class="receipt-tag" id="hudReceiptTag">回执</span>
+            <span class="receipt-text" id="hudReceiptText">等待控制指令...</span>
+          </div>
         </div>
       </div>
     </section>
@@ -76,7 +168,7 @@
         <span class="tel-v" id="valLastAction">已就绪</span>
         <span class="tel-warn" id="valWarning"></span>
       </div>
-      <div class="rec-controls">
+      <div class="rec-controls" id="recControls">
         <span class="rec-status" id="recStatus" aria-live="polite">准备中</span>
         <a id="downloadClip" hidden download>下载录像</a>
         <button id="videoBtn" type="button" data-action="video_stop" disabled>停止并保存</button>

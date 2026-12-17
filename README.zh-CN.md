@@ -5,38 +5,60 @@
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · A simulated Unitree G1 lifts a can in MuJoCo. Play the drawer demo." width="100%"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#real"><img src="docs/media/real-robot.webp" alt="Skydive-Humanoid · 宇树 G1 真机仅依赖机载 Ego RGB-D、本体感知与灵巧手触觉反馈，由 Skydive 自主完成抓取并放到蓝色盘子上。" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/links/demo.svg" height="40" alt="Watch demo"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#real"><img src="docs/links/demo.svg" height="40" alt="Watch demo"></a>
   <a href="#快速开始"><img src="docs/links/quick.svg" height="40" alt="Quick start"></a>
   <a href="#操作指南"><img src="docs/links/controls.svg" height="40" alt="Controls"></a>
   <a href="README.md"><img src="docs/links/en.svg" height="40" alt="English"></a>
 </p>
 
-**Skydive-Humanoid** 是一个让 Skydive 通过浏览器操作宇树 G1 的 MuJoCo 仿真任务。机器人从桌上拿起一罐可乐，再把它放进打开的抽屉或放到蓝色盘子上。你也可以自己点击网页按钮完成任务。
+**Skydive-Humanoid** 让 Skydive 直接通过浏览器操控 **宇树 Unitree G1 真机** 与 **MuJoCo Real2Sim 仿真**。每次点击执行一个离散全身或灵巧手原语，由 **Anchor 1** 以 50 Hz 闭环跟踪骨盆、双腕与双踝，并在网页端实时刷新机载感知视图。
 
-头部相机同时显示 RGB 和深度。每次点击执行一小段动作，结束后刷新画面。**Anchor 1** 以 50 Hz 跟踪骨盆、双腕和双踝，MuJoCo 以 1000 Hz 计算物理接触。手指需要实际碰到罐子才能抓住它。
+> **真机部署严格仅使用机载本体感知（无外部第三方相机 · 无动捕 · 无物体特权真值）**
+>
+> 在真实 Unitree G1 部署中，Skydive 看到的全部信息均来自**机器人机载传感器**，并以可视化方式直接呈现在网页控制台中：
+> 1. **第一人称（Ego）RGB-D 数据**：仅使用头部机载 Intel RealSense **D455 / D435i** 实时彩色图与非对齐原始米制深度图（`0.0–2.0 m`，无任何第三人称外置相机）。
+> 2. **机载本体数据（Proprioception）**：实时订阅 `rt/lowstate` 的 29 自由度关节角与 IMU 俯仰/侧倾角，在网页 HUD 中实时渲染为 **3D MuJoCo G1 正面与侧面全身姿态图** 以及 **双臂俯视 X-Y 工作空间雷达**（含相机视锥与红框限位提醒）。
+> 3. **灵巧手触觉反馈（Tactile Feedback）**：实时读取双 **BrainCo Revo2Touch** 五指指尖三维力传感器，驱动**平行夹爪触觉自适应恒力夹持**（轻物 `180 mA` / 重物 `500 mA`），并在网页端以 **5 指闭合条、指尖受力 LED 灯、抓握/抓空语义徽章（`稳固抓握` / `疑似抓空`）及动作执行回执**直观反馈给 Skydive。
 
 ## 视频演示
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/carry.webp" width="496" alt="G1 carries the can toward the drawer and opens its hand."></a>
-      <br><strong>第三人称回放</strong>
-      <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/">原速 · 02:35</a>
+    <td width="34%" align="center" valign="top">
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#real"><img src="docs/media/real-robot.webp" width="320" alt="宇树 G1 真机由 Skydive 自主控制抓取瓶子并放到蓝色盘子上。"></a>
+      <br><strong>宇树 G1 真机 · 抓取与放置</strong>
+      <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#real">完整真机实录 · 1× · 03:26</a>
     </td>
-    <td width="50%" align="center" valign="top">
-      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#console"><img src="docs/media/console.webp" width="496" alt="Head camera RGB and depth views update as the web controls move G1."></a>
-      <br><strong>RGB 与深度</strong>
+    <td width="33%" align="center" valign="top">
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#drawer"><img src="docs/media/carry.webp" width="320" alt="仿真 G1 将可乐罐搬运到抽屉并松手。"></a>
+      <br><strong>仿真第三人称回放</strong>
+      <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#drawer">原速 · 02:35</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#console"><img src="docs/media/console.webp" width="320" alt="头部 RGB 与深度随网页控制实时刷新。"></a>
+      <br><strong>仿真控制台 · RGB 与深度</strong>
       <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#console">10× · 01:04</a>
     </td>
   </tr>
 </table>
 
+## 真机部署核心特性
+
+- **双进程安全解耦架构（`anchor1_zmq`）**：
+  - **进程 1（官方实时 C++ Anchor 1 TensorRT）**：唯一拥有 500 Hz `rt/lowcmd` 电机下发权限、启动保持、看门狗与阻尼保护的实时进程（`scripts/start_anchor1_cpp.sh`）。
+  - **进程 2（Python 网页控制台 + Ego RGB-D + Revo2Touch + 3D HUD）**：**绝不写任何全身电机 DDS**，仅通过本地 ZMQ 发送高层 5 点位姿与启停指令（`scripts/start_web_panel.sh`）。
+- **Skydive 极简无吊装防摔安全模式（默认启用）**：网页端默认完全隐藏并以 HTTP 403 拦截所有 `STOP / 阻尼` 及启停按钮，彻底防止 Skydive 在无吊装场景误触阻尼导致摔机；机器人准备站立（`prepare`）、解锁控制（`start`）、RL 平衡稳站锁定（`pause`）与二次确认阻尼退出（`stop`）统一由人工在独立终端运行本地令牌鉴权脚本 `scripts/operator_cli.py` 控制。
+- **统一 5 点 `teleop` 步态与对称抬臂**：双足前后左右走路与原地转向全部在 `teleop` 模式下完成，**走路时举高的手臂绝不掉落**；手腕目标姿态随高度自然上扬且左右严格镜像，手臂步幅标定为柔和防打飞档位（`精细 5cm / 标准 7cm / 大步 10cm`）。
+- **平行夹爪触觉自适应抓握**：BrainCo Revo2Touch 张开时大拇指常驻对掌位构成 C 形平行夹口，闭合时 0 延迟等速对向直夹（避免甩拇指把目标碰飞），≥2 指检测到指尖法向力后自动切入自适应恒力电流夹持。
+- **可视化本体感知 HUD**：将机载本体与触觉状态直接可视化到网页同屏中——包含 Jetson 无头 EGL 实时渲染的 **3D MuJoCo G1 正面/侧面全身视图**（~10 ms）、**双臂俯视 X-Y 雷达**、**双灵巧手 5 指闭合与指尖受力灯**及**实测位移/抓握回执条**。
+
 ## 快速开始
+
+### 1. MuJoCo 仿真模式
 
 在有图形显示的电脑上使用 Python 3.11 或 3.12。仓库包含场景和 Anchor 1 ONNX 权重，可在 CPU 上推理。
 
@@ -47,15 +69,36 @@ python -m pip install -r requirements.txt
 python server.py --open-browser
 ```
 
-默认打开[本机控制台](http://127.0.0.1:8765/)。点击顶栏切换场景。Skydive 需要能访问这个本地网页，仓库提供仿真环境和操作界面，智能体需单独运行。
+默认打开[本机控制台](http://127.0.0.1:8765/)。点击顶栏切换场景，让 Skydive 访问该本地网页即可开控。
+
+### 2. 宇树 G1 真机部署（仅 Ego RGB-D + 本体 + 触觉）
+
+在 G1 机载 Jetson 上（已部署官方 [ArchonRobotics Anchor 1](https://github.com/ArchonRobotics/anchor) 至 `/home/unitree/anchor`，接入头部 RealSense D455/D435i 及 RS-485 BrainCo Revo2Touch 双手）：
+
+```bash
+# 终端 1：启动实时 C++ Anchor 1 控制器（进入安全 READY 待命态）
+bash scripts/start_anchor1_cpp.sh enP8p1s0
+
+# 终端 2：启动 Skydive 极简安全网页 + 头部 Ego RGB-D + Revo2Touch + 3D HUD
+bash scripts/start_web_panel.sh enP8p1s0 brainco 8765
+
+# 终端 3：人工安全终端控制启停（1=准备站立, 2=解锁网页控制, 3=稳站暂停, 4=二次确认阻尼退出）
+python scripts/operator_cli.py
+```
+
+- 无真机时可在笔记本离线干跑体验真机控制台与 HUD：
+  ```bash
+  python server.py --backend real --dry-run --control-mode anchor1_zmq --camera mock --hand-type mock --open-browser
+  ```
+- 更多硬件接线、相机与排障细节见 [README_REAL_ROBOT.md](README_REAL_ROBOT.md)。
 
 ## 操作指南
 
 <p align="center">
-  <a href="docs/media/controls.webp"><img src="docs/media/controls.webp" width="100%" alt="左手拿起可乐罐后的控制台。上方是 RGB 和深度画面，下方从左到右是下肢、腰部、右臂和左臂控制区。"></a>
+  <a href="docs/media/controls.webp"><img src="docs/media/controls.webp" width="100%" alt="控制台界面：上方是头部 Ego RGB 与深度画面，下方从左到右是下肢、腰部、右臂和左臂控制区。"></a>
 </p>
 
-**先试一次抓取。** 选择「可乐→抽屉」并重置场景，选「标准 4cm」，用最右侧的左臂面板操作。等画面刷新后再点下一次。
+**先试一次抓取（MuJoCo 仿真）。** 选择「可乐→抽屉」并重置场景，选「标准 4cm」，用最右侧的左臂面板操作。等画面刷新后再点下一次。
 
 | 动作 | 按钮 | 次数 |
 | --- | --- | ---: |
@@ -65,32 +108,29 @@ python server.py --open-browser
 | 合拢手指 | 左手包握 | 1 |
 | 抬起并保持 | 左臂抬高 → 保持稳定 | 3 → 1 |
 
-蓝盘场景只需把第二步改为右移 **3 次**。拇指和至少另外两根手指同时接触罐身时，状态栏显示「已包住」。抬高后应看到「已提起」。如果空握，先点「左手张开」，切到「精细 2cm」调整手腕再试。
+蓝盘场景只需把第二步改为右移 **3 次**。在真机模式下，点击「右手包握 / 左手包握」后直接查看网页中的**触觉卡片与动作回执**：显示绿色 **稳固抓握 (N指受力)** 说明已可靠夹住物体可放心抬手；若显示橙色 **疑似抓空 (无受力)**，请先张开手并结合 Ego RGB-D 与俯视雷达微调后再抓。
 
 <details>
-<summary><strong>让 Skydive 尝试抽屉任务</strong></summary>
+<summary><strong>让 Skydive 执行抓取放置任务</strong></summary>
 
-让 Skydive 打开运行中的控制台，可以给它下面这段任务指令。
+让 Skydive 打开运行中的控制台，可以给它下面这段任务指令：
 
-> 只使用网页上的按钮，拿起桌上的红色可乐罐，带到打开的抽屉前，把罐子放进抽屉并松开手。每次移动后查看 RGB 和深度图，保持机器人站稳。结束时罐子要在抽屉内，手指要张开。
-
-下方四个区域从左到右控制下肢、腰部、右臂和左臂。手指可以张开、预弯和包握。包握时手腕目标保持不动，需要单独控制手臂抬起。通过 `GET /api/state` 返回的 `task.success` 可以查看任务是否完成。
+> 只使用网页上的按钮，拿起桌上的目标瓶子/可乐罐并放到蓝色盘子上（或放进打开的抽屉里），然后张开手释放。每次动作后综合查看顶部 Ego RGB、深度图、3D 正/侧面全身姿态、俯视雷达和指尖触觉状态；如果俯视雷达提示触及边界，请先用下肢前进靠近；如果触觉显示疑似抓空，请先张开并微调位置再重抓。
 
 </details>
 
 <details>
 <summary><strong>启动、录像与测试</strong></summary>
 
-- Windows 安装依赖后可以双击 `start_server.bat`。macOS 可运行 `./start_server.command`，安装了 uv 时会自动准备环境。Linux 和 macOS 也可以运行 `./start_server.sh`。这些脚本都会选择可用端口并打开浏览器。
-- 手动指定蓝盘场景时运行 `python server.py --scene plate --open-browser`。端口被占用时加上 `--port 0`。运行中保持终端打开，按 Ctrl+C 结束服务。
-- 首次动作时开始录制第三人称视频。点击「停止并保存」后，视频保存在 `recordings/`，也可点击「下载录像」取回最近一段。录像采用 H.264，1280 × 720、25 fps、无声，等待操作时暂停计时。
-- 切换场景或重置会保存当前片段。录像优先使用本机 FFmpeg，未找到时尝试使用 `imageio-ffmpeg` 提供的可执行文件。
-- 运行 `python -m unittest -v` 检查 Anchor 1 数值一致性和两种场景下的抓取接触，测试见 [test_can_grasp.py](test_can_grasp.py)。
+- Windows 安装依赖后可以双击 `start_server.bat`；macOS 可运行 `./start_server.command`；Linux/macOS 也可运行 `./start_server.sh`。
+- 手动指定蓝盘场景时运行 `python server.py --scene plate --open-browser`，端口被占用时加上 `--port 0`。
+- 仿真模式首次动作时自动开始录制第三人称视频，点击「停止并保存」保存至 `recordings/`。
+- 运行 `python -m unittest -v` 检查 Anchor 1 数值一致性与抓取接触测试（[test_can_grasp.py](test_can_grasp.py)）。
 
 </details>
 
 ## 致谢与许可
 
-项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros) 和 [BrainCo 灵巧手](https://github.com/BrainCoTech/revo2_description)。
+项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i 与 [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 灵巧手。
 
 原创软件采用 [Apache 2.0](LICENSE) 许可。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。
