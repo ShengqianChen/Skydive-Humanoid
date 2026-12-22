@@ -4,12 +4,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from dex_skydive.action_spec import UNIFIED_GEARS, UNIFIED_PRESET_KEYS, resolve_preset_name
-from dex_skydive.bimanual_ik import CollisionSphere, H2_BODY_OBSTACLES, solve_bimanual_qp_ik_step
-from dex_skydive.core.controller import GEARS as MJ_GEARS, PRESET_KEYS as MJ_PRESET_KEYS
-from dex_skydive.isaac_lab import config as isaac_cfg
-
 from conftest import load_lab_env_module, make_fake_isaac_env
+from dex_skydive.action_spec import UNIFIED_GEARS, UNIFIED_PRESET_KEYS, resolve_preset_name
+from dex_skydive.bimanual_ik import H2_BODY_OBSTACLES, CollisionSphere, solve_bimanual_qp_ik_step
+from dex_skydive.core.controller import GEARS as MJ_GEARS
+from dex_skydive.core.controller import PRESET_KEYS as MJ_PRESET_KEYS
+from dex_skydive.isaac_lab import config as isaac_cfg
 
 
 def test_unified_action_space_parity():

@@ -8,12 +8,16 @@ from pathlib import Path
 
 import numpy as np
 import trimesh as tm
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, PhysxSchema
+from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 from scipy.spatial.transform import Rotation
 
 from ..robot import (
-    ACTIVE_ARM_JOINTS, DEFAULT_H2_DESC_DIR, DEFAULT_SHARPA_WAVE01_DIR,
-    FIXED_POSTURE_Q, WRIST_MOUNT_PITCH_DEG, WRIST_MOUNT_POS,
+    ACTIVE_ARM_JOINTS,
+    DEFAULT_H2_DESC_DIR,
+    DEFAULT_SHARPA_WAVE01_DIR,
+    FIXED_POSTURE_Q,
+    WRIST_MOUNT_PITCH_DEG,
+    WRIST_MOUNT_POS,
 )
 
 DEFAULT_LEFT_SHARPA_USD = f"{DEFAULT_SHARPA_WAVE01_DIR}/left_sharpa_wave/left_sharpa_wave/left_sharpa_wave.usd"

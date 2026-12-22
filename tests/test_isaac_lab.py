@@ -8,11 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 from scipy.spatial.transform import Rotation
 
+from conftest import load_lab_env_module, make_fake_isaac_env
 from dex_skydive.action_spec import ACTION_SPEC_VERSION
 from dex_skydive.isaac_lab import web_server
 from dex_skydive.robot import SIDES
-
-from conftest import load_lab_env_module, make_fake_isaac_env
 
 
 @pytest.mark.parametrize("status", [200, 500, 504])

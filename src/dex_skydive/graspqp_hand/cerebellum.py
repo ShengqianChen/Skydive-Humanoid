@@ -20,15 +20,14 @@ from pathlib import Path
 from typing import Any, Literal, Optional, Sequence
 
 import numpy as np
+import pytorch_kinematics as pk
+import pytorch_kinematics.transforms as pk_tf
 import torch
 import trimesh as tm
 import warp as wp
-from scipy.spatial.transform import Rotation
-
-import pytorch_kinematics as pk
-import pytorch_kinematics.transforms as pk_tf
 from graspqp.core import HandModel, ObjectModel
 from graspqp.metrics import GraspSpanMetricFactory
+from scipy.spatial.transform import Rotation
 
 from ..rgbd_perception import DepthCameraObservation, reconstruct_target_from_rgbd
 from ..robot import GRASP_SITE_LOCAL

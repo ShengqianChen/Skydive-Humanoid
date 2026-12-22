@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         gl = _configure_gl_backend()
         import uvicorn
+
         from .web.server import create_app
 
         print(f"[dex-skydive] MUJOCO_GL={gl} | task={args.task} | http://{args.host}:{args.port}")

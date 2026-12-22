@@ -18,7 +18,6 @@ from scipy.spatial.transform import Rotation
 from ..action_spec import (
     ACTION_SPEC_VERSION,
     CONTROL_MODE_LABELS,
-    ControlMode,
     GEAR_BY_CODE,
     ROTATION_KEY_SPECS,
     TRANSLATION_KEY_SPECS,
@@ -26,11 +25,12 @@ from ..action_spec import (
     UNIFIED_PRESET_KEYS,
     UNIFIED_PRESET_LABELS,
     UNIFIED_WORKSPACE_BOUNDS,
+    ControlMode,
     UnifiedGear,
     parse_bimanual_delta_payload,
     resolve_preset_name,
 )
-from ..bimanual_ik import CollisionSphere, H2_BODY_OBSTACLES, solve_bimanual_qp_ik_step
+from ..bimanual_ik import H2_BODY_OBSTACLES, CollisionSphere, solve_bimanual_qp_ik_step
 from ..robot import ARM_JOINTS_BY_SIDE, ARM_REST_Q, HAND_JOINTS_BY_SIDE, SIDES
 
 GearConfig = UnifiedGear

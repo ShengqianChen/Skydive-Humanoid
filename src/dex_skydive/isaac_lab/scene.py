@@ -4,14 +4,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import isaaclab.sim as sim_utils
 import numpy as np
 import torch
-from PIL import Image
-
-import isaaclab.sim as sim_utils
 from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets import Articulation, ArticulationCfg, RigidObject, RigidObjectCfg
 from isaaclab.sensors import Camera, CameraCfg, ContactSensor, ContactSensorCfg
+from PIL import Image
 
 from ..depth_vis import colorize_depth_m, compose_rgbd_sheet
 from ..rgbd_perception import DepthCameraObservation

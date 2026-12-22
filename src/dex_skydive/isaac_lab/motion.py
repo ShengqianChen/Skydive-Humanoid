@@ -6,7 +6,7 @@ from typing import Any, Callable, Literal, Optional
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..bimanual_ik import CollisionSphere, H2_BODY_OBSTACLES, solve_bimanual_qp_ik_step
+from ..bimanual_ik import H2_BODY_OBSTACLES, CollisionSphere, solve_bimanual_qp_ik_step
 from ..rgbd_perception import surface_distances_to_points
 from ..robot import GRASP_SITE_LOCAL, SIDES
 from .config import quat_wxyz_to_rot

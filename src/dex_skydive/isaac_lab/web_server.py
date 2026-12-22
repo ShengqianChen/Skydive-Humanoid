@@ -318,7 +318,7 @@ def main() -> int:
     rtx.set("/rtx/ambientOcclusion/enabled", True)  # Crisp contact shadows under blocks and drawer
     rtx.set("/rtx/indirectDiffuse/enabled", False) # Avoid multi-frame GI denoiser lag during teleop!
 
-    from dex_skydive.isaac_lab.lab_env import H2DualSharpaLabEnv, MODES, PRESET_LABELS
+    from dex_skydive.isaac_lab.lab_env import MODES, PRESET_LABELS, H2DualSharpaLabEnv
 
     env = H2DualSharpaLabEnv(mode=args.mode, cam_w=args.cam_w, cam_h=args.cam_h)
     bridge = LabBridge()

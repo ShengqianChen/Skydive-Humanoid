@@ -16,9 +16,9 @@ from scipy.spatial.transform import Rotation
 from ..action_spec import ACTION_SPEC_VERSION, build_skydive_prompt
 from ..core.cerebellum import SharpaCerebellum
 from ..core.controller import (
-    MANUAL_HAND_ACTIONS,
     FINGER_ORDER,
     HAND_PRESETS,
+    MANUAL_HAND_ACTIONS,
     H2DualSharpaController,
 )
 from ..depth_vis import colorize_depth_m, compose_rgbd_sheet, encode_depth_png16, encode_rgb_jpeg

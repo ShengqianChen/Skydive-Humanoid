@@ -12,19 +12,18 @@ import math
 from collections import deque
 from typing import Any, Callable, Literal, Optional, Sequence
 
+import isaaclab.sim as sim_utils
 import numpy as np
 import torch
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-import isaaclab.sim as sim_utils
-
 from ..action_spec import (
     ACTION_SPEC_VERSION,
     CONTROL_MODE_LABELS,
-    ControlMode,
     ROTATION_KEY_SPECS,
     TRANSLATION_KEY_SPECS,
+    ControlMode,
     build_skydive_prompt,
     parse_bimanual_delta_payload,
     resolve_preset_name,
@@ -73,9 +72,11 @@ from .motion import (
     move_arms_to_targets,
     sense_tactile_contacts,
     smart_grasp_single,
-    smooth_release as run_smooth_release,
     solve_bimanual_qp_ik_step_for_env,
     tick_slip_guard,
+)
+from .motion import (
+    smooth_release as run_smooth_release,
 )
 from .scene import (
     build_hand_contact_sensors,
