@@ -7,7 +7,7 @@
 <h1 align="center">DexSkydive</h1>
 
 <p align="center">
-  Bimanual dexterous manipulation for <b>Unitree H2 + Dual Sharpa Wave (58-DoF)</b> using only onboard RGB-D — running identically on <b>Isaac Lab RTX</b> and <b>MuJoCo</b>.
+  Bimanual dexterous manipulation for <b>Unitree H2 + Dual Sharpa Wave (58-DoF)</b> using onboard RGB-D — running identically on <b>Isaac Lab RTX</b> and <b>MuJoCo</b>.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 ## Demo
 
-Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)** with zero object ground-truth privilege: left hand pulls open the drawer, right hand aligns and grasps the target cube via fixed-wrist RGB-D **GraspQP**, and left hand closes the drawer.
+Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)**: left hand pulls open the drawer, right hand aligns and grasps the target cube via fixed-wrist RGB-D **GraspQP**, and left hand closes the drawer.
 
 <p align="center">
   <img src="docs/assets/demo_bimanual_organizer.gif" alt="Bimanual Drawer Organizer Demo" width="88%" />
@@ -33,7 +33,7 @@ Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)** with 
 
 <p align="center">
   <sub>
-    Watch full-resolution MP4s in <a href="https://github.com/wxx7777/dex-skydive/releases/tag/v0.1.0">Release v0.1.0</a>:
+    Full-resolution MP4s in <a href="https://github.com/wxx7777/dex-skydive/releases/tag/v0.1.0">Release v0.1.0</a>:
     <a href="https://github.com/wxx7777/dex-skydive/releases/download/v0.1.0/bimanual-organizer-showcase-1080p.mp4">1080p 3-View Showcase (41s)</a> ·
     <a href="https://github.com/wxx7777/dex-skydive/releases/download/v0.1.0/bimanual-organizer-6view-rgbd-2k.mp4">2.5K 6-Stream RGB-D Cockpit (53s)</a>
   </sub>
@@ -43,8 +43,7 @@ Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)** with 
 
 ## Highlights
 
-- **Zero Privilege** — Neither grasping nor `/api/state` reads simulator object coordinates; local geometry is reconstructed purely from onboard depth maps.
-- **Clean Brain / Hand Split** — The VLM / GUI agent (or human) steers the 2×7-DoF arms; pressing `Space` freezes the wrist and lets **GraspQP** optimize the 22-DoF fingers with real tactile verification.
+- **Brain / Hand Split** — The VLM / GUI agent (or human) steers the 2×7-DoF arms; pressing `Space` freezes the wrist and runs RGB-D **GraspQP** to wrap the 22-DoF fingers with real tactile verification.
 - **Collision-Safe 14-DoF QP-IK** — Pure-NumPy solver blocks arm↔arm and arm↔torso/head collisions in real time for both single-arm and synchronized dual-arm moves.
 - **One Robot, Two Engines** — Same 58-DoF Unitree H2 + Dual Sharpa robot, 3× RGB-D cameras, and unified `v2-unified` controls across **Isaac Lab 2.3 RTX** (`:8766`) and **MuJoCo 3.5** (`:8765`).
 
@@ -52,7 +51,7 @@ Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)** with 
 
 ## Onboard 3× RGB-D & Web Cockpit
 
-Head Ego (`25–135 cm`) + Left & Right Palmar Wrist (`4–65 cm`) RGB-D cameras, paired with live `GraspQP` telemetry and strict causal milestone grading:
+Head Ego (`25–135 cm`) + Left & Right Palmar Wrist (`4–65 cm`) RGB-D cameras, paired with live `GraspQP` telemetry and task milestones:
 
 <table>
   <tr>
@@ -100,22 +99,14 @@ bash scripts/run_isaac_4090.sh               # Isaac Lab RTX    -> http://127.0.
 
 ---
 
-## Reference (Expand for Details)
+## Reference
 
 <details>
-<summary><b>System Architecture & Core Modules</b></summary>
+<summary><b>System Architecture</b></summary>
 <br/>
 <p align="center">
   <img src="docs/assets/architecture.svg" alt="DexSkydive Architecture" width="100%" />
 </p>
-
-- `src/dex_skydive/bimanual_ik.py` — Pure-NumPy 14-DoF collision-avoidance QP-IK (frozen-arm variable elimination, predictive velocity-damper barriers, post-solve nonlinear backoff, NaN/Inf firewall).
-- `src/dex_skydive/rgbd_perception.py` — Onboard depth back-projection, proprioceptive self-masking, clustering, surface completion, and watertight mesh generation.
-- `src/dex_skydive/graspqp_hand/` — Left & Right Sharpa 22-DoF wrapper over [`leggedrobotics/graspqp`](https://github.com/leggedrobotics/graspqp) (Warp SDF + `qpth` force-closure QP + balanced finger preload).
-- `src/dex_skydive/action_spec.py` — Unified `v2-unified` action space, strict payload validation, and shared Skydive prompt builder.
-- `src/dex_skydive/core/`, `envs/`, `web/` — MuJoCo 3.5 H2 MJCF builder, `pick_place` / `stand_pin` tasks, tactile verification, and FastAPI server (`:8765`).
-- `src/dex_skydive/isaac_lab/` — Modular Isaac Lab 2.3 RTX package (`assets_builder`, `config`, `scene`, `motion`, `evaluator`, `lab_env`, `web_server`, `:8766`).
-
 </details>
 
 <details>
@@ -141,14 +132,14 @@ Identical across MuJoCo (`:8765`) and Isaac Lab (`:8766`):
 </details>
 
 <details>
-<summary><b>HTTP API & Replayable Traces</b></summary>
+<summary><b>HTTP API</b></summary>
 <br/>
 
-- `GET /api/state` — Non-privileged agent telemetry (no simulator object ground-truth coordinates).
-- `GET /api/prompt` — Copy-ready Skydive / VLM system prompt (with palm-centered alignment guidance).
-- `GET /api/frame/{cam}` & `GET /api/depth/{cam}` — Version-pinned RGB JPEG & 16-bit mm depth PNG (`ego`, `left_wrist`, `right_wrist`).
+- `GET /api/state` — Current robot, tactile, GraspQP, and milestone status.
+- `GET /api/prompt` — Copy-ready Skydive / VLM system prompt.
+- `GET /api/frame/{cam}` & `GET /api/depth/{cam}` — Synced RGB JPEG & 16-bit mm depth PNG (`ego`, `left_wrist`, `right_wrist`).
 - `POST /api/action` (`:8765`) / `POST /api/cmd` (`:8766`) — Synchronous command execution.
-- `GET /api/trace` — Full replayable action log with isolated `grader` ground truth.
+- `GET /api/trace` — Replayable action trace JSON.
 
 </details>
 

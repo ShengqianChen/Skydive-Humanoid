@@ -7,7 +7,7 @@
 <h1 align="center">DexSkydive</h1>
 
 <p align="center">
-  面向 VLM / GUI Agent 的 <b>Unitree H2 + 双 Sharpa Wave（58 自由度）</b>零特权双臂灵巧操作平台，同时支持 <b>Isaac Lab RTX</b> 与 <b>MuJoCo</b>。
+  面向 VLM / GUI Agent 的 <b>Unitree H2 + 双 Sharpa Wave（58 自由度）</b>双臂灵巧操作平台，同时支持 <b>Isaac Lab RTX</b> 与 <b>MuJoCo</b>。
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 ## 实机演示
 
-**NVIDIA Isaac Lab 2.3 (RTX)** 上的完整三步双臂收纳任务（全程零仿真器物体真值特权）：左手拉开抽屉 → 右手将目标块对准掌心后触发固定手腕 RGB-D **GraspQP** 力封闭抓放 → 左手推合抽屉。
+**NVIDIA Isaac Lab 2.3 (RTX)** 上的完整三步双臂收纳任务：左手拉开抽屉 → 右手将目标块对准掌心后触发固定手腕 RGB-D **GraspQP** 力封闭抓放 → 左手推合抽屉。
 
 <p align="center">
   <img src="docs/assets/demo_bimanual_organizer.gif" alt="双臂协作收纳演示" width="88%" />
@@ -43,8 +43,7 @@
 
 ## 核心特性
 
-- **严格零特权**：抓取与 `/api/state` 绝不读取仿真器物体真值坐标，局部几何完全由机载深度图实时重建。
-- **大脑与手部小脑解耦**：VLM / Agent（或人类）控制 2×7-DoF 双臂对位；按 `Space` 时手腕锁死，由 **GraspQP** 优化 22-DoF 手指力封闭抓取，再经真实物理触觉与掉物检测闭环验证。
+- **大脑与手部小脑解耦**：VLM / Agent（或人类）控制 2×7-DoF 双臂对位；按 `Space` 时手腕锁死，由机载 RGB-D **GraspQP** 求解 22-DoF 手指力封闭抓取，并经真实物理触觉与掉物检测闭环验证。
 - **14-DoF 防自碰 QP-IK**：纯 NumPy 求解器实时拦截双臂互碰与臂-躯干/头部碰撞，支持单臂切换与双臂同步协同。
 - **双引擎一套接口**：同一台 58-DoF Unitree H2 + 双 Sharpa、同一套 3 路机载 RGB-D 与 `v2-unified` 键位，无缝运行在 **Isaac Lab 2.3 RTX**（`:8766`）和 **MuJoCo 3.5**（`:8765`）。
 
@@ -52,7 +51,7 @@
 
 ## 3 路机载 RGB-D 与 Web 控制台
 
-头部 Ego（`25–135 cm`）+ 左右腕下掌心（`4–65 cm`）共 6 路对齐 RGB-D 画面，配合实时 `GraspQP` 遥测与严格因果评分：
+头部 Ego（`25–135 cm`）+ 左右腕下掌心（`4–65 cm`）共 6 路对齐 RGB-D 画面，配合实时 `GraspQP` 遥测与任务进度反馈：
 
 <table>
   <tr>
@@ -100,22 +99,14 @@ bash scripts/run_isaac_4090.sh               # 启动 Isaac Lab RTX   -> http://
 
 ---
 
-## 技术参考（点击展开）
+## 技术参考
 
 <details>
-<summary><b>系统架构与模块划分</b></summary>
+<summary><b>系统架构</b></summary>
 <br/>
 <p align="center">
   <img src="docs/assets/architecture.svg" alt="DexSkydive 系统架构图" width="100%" />
 </p>
-
-- `src/dex_skydive/bimanual_ik.py` — 纯 NumPy 14-DoF 双臂防自碰 QP-IK（冻结臂消元、预测式防碰撞屏障、非线性安全回退与 NaN/Inf 防火墙）。
-- `src/dex_skydive/rgbd_perception.py` — 机载深度反投影、本体自屏蔽、连通域聚类、局部表面补全与水密网格重建。
-- `src/dex_skydive/graspqp_hand/` — 基于 [`leggedrobotics/graspqp`](https://github.com/leggedrobotics/graspqp) 的左右手 22-DoF 固定手腕力封闭小脑（Warp SDF + `qpth` + 逐指法向平衡预紧）。
-- `src/dex_skydive/action_spec.py` — 统一 `v2-unified` 动作空间、参数校验与双环境共享的 Skydive 提示词构造器。
-- `src/dex_skydive/core/`, `envs/`, `web/` — MuJoCo 3.5 模型装配、`pick_place` / `stand_pin` 任务、触觉验证与 FastAPI 服务（`:8765`）。
-- `src/dex_skydive/isaac_lab/` — 模块化 Isaac Lab 2.3 RTX 包（`assets_builder`、`config`、`scene`、`motion`、`evaluator`、`lab_env`、`web_server`，`:8766`）。
-
 </details>
 
 <details>
@@ -141,14 +132,14 @@ MuJoCo（`:8765`）与 Isaac Lab（`:8766`）语义完全一致：
 </details>
 
 <details>
-<summary><b>HTTP 接口与可复现轨迹</b></summary>
+<summary><b>HTTP 接口</b></summary>
 <br/>
 
-- `GET /api/state` — 非特权 Agent 状态（不含仿真器物体真值坐标）。
+- `GET /api/state` — 当前机器人、触觉、GraspQP 与任务里程碑状态。
 - `GET /api/prompt` — 一键复制的 Skydive / VLM 系统提示词（含“抓取时使得被抓取物体在掌心方便抓取”引导）。
-- `GET /api/frame/{cam}` 与 `GET /api/depth/{cam}` — 帧序号锁定的 RGB JPEG 与 16-bit 毫米深度 PNG（`ego`、`left_wrist`、`right_wrist`）。
+- `GET /api/frame/{cam}` 与 `GET /api/depth/{cam}` — 同步 RGB JPEG 与 16-bit 毫米深度 PNG（`ego`、`left_wrist`、`right_wrist`）。
 - `POST /api/action`（`:8765`）/ `POST /api/cmd`（`:8766`）— 同步执行动作指令。
-- `GET /api/trace` — 完整可回放动作日志（含隔离的 `grader` 评测状态）。
+- `GET /api/trace` — 可回放动作轨迹 JSON。
 
 </details>
 

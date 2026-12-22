@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dex-skydive"
 version = "0.1.0"
-description = "Zero-privilege bimanual dexterous manipulation benchmark & cockpit for Unitree H2 + dual Sharpa Wave 22-DoF hands across MuJoCo 3.5 and NVIDIA Isaac Lab 2.3 RTX"
+description = "Bimanual dexterous manipulation benchmark & cockpit for Unitree H2 + dual Sharpa Wave 22-DoF hands across MuJoCo 3.5 and NVIDIA Isaac Lab 2.3 RTX"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = {file = "LICENSE"}
