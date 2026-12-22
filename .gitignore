@@ -1,0 +1,16 @@
+.venv/
+.assets/
+.env
+.env.local
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+traces/
+*.mp4
+*.webm
+*.log

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unitree H2 双臂 + Dual Sharpa 22-DoF · RTX 实验室控制台 (Skydive RUA)</title>
+  <style>
+    :root {
+      --bg: #0d1117; --panel: #161b22; --surf: #21262d; --hover: #2d333b;
+      --border: #30363d; --text: #f0f6fc; --muted: #8b949e;
+      --blue: #2f81f7; --green: #2ea043; --green-b: #3fb950; --amber: #d29922; --red: #f85149;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 12.5px; overflow: hidden;
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; padding: 8px 10px; gap: 8px; }
+    .topbar {
+      min-height: 44px; flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .top-l, .top-r { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+    .logo { font-weight: 800; font-size: 13px; white-space: nowrap; }
+    .tag-rtx {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+      background: rgba(118,185,0,0.22); border: 1px solid #76b900; color: #a7e832; white-space: nowrap;
+    }
+    .tag-qp {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+      background: rgba(47,129,247,0.20); border: 1px solid #58a6ff; color: #93c5fd; white-space: nowrap;
+    }
+    .qp-meta {
+      margin-top: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between;
+    }
+    select {
+      background: var(--surf); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .badge {
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: var(--surf); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    }
+    .badge.ok { background: rgba(46,160,67,0.22); border-color: var(--green-b); color: #6ee787; }
+    .badge.prog { background: rgba(47,129,247,0.22); border-color: var(--blue); color: #79c0ff; }
+    .btn {
+      background: var(--surf); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--hover); border-color: var(--blue); }
+    .btn.primary { background: var(--blue); border-color: #58a6ff; color: #fff; }
+    .btn.primary:hover { background: #418ef9; }
+    kbd {
+      display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; font-weight: 700; padding: 1px 4px; border-radius: 4px;
+      background: rgba(255,255,255,0.14); color: #93c5fd;
+    }
+
+    .main {
+      flex: 1; min-height: 0; display: grid;
+      grid-template-columns: minmax(0, 1.95fr) minmax(355px, 1fr); gap: 8px;
+    }
+    .viewport {
+      position: relative; background: #07090d; border: 1.5px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .viewport.done { border-color: var(--green-b); }
+    .viewport img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .side { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow-y: auto; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 10px;
+    }
+    .card-t {
+      font-size: 11.5px; font-weight: 700; color: #dce6f2; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-t .sub-t { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* 4-Step Causal Milestone Checklist */
+    .steps { display: flex; flex-direction: column; gap: 4px; }
+    .step-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 5px 8px; border-radius: 6px; background: #0d1117; border: 1px solid #262c36;
+      font-size: 11.5px; font-weight: 600; color: #b8c4d2;
+    }
+    .step-item.done {
+      border-color: rgba(63,185,80,0.55); background: rgba(46,160,67,0.14); color: #86efac;
+    }
+    .step-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+    .step-item.done .step-val { color: #86efac; }
+
+    /* Atomic Cerebellum (No Cheat!) */
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .row5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .act {
+      background: var(--surf); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 4px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.1s;
+    }
+    .act:hover { background: var(--hover); border-color: var(--blue); }
+    .act.active { background: rgba(47,129,247,0.24); border-color: var(--blue); color: #fff; }
+    .act.side-l.active { background: rgba(210,153,34,0.24); border-color: #f2cc60; color: #fde68a; }
+    .act.side-r.active { background: rgba(47,129,247,0.26); border-color: #58a6ff; color: #dbeafe; }
+    .act.side-b.active { background: rgba(56,211,159,0.24); border-color: #38d39f; color: #a7f3d0; }
+    .act.grasp {
+      padding: 8px 6px; border-color: var(--green-b); background: rgba(46,160,67,0.18); color: #86efac;
+    }
+    .act.grasp:hover { background: rgba(46,160,67,0.32); }
+    .act.release {
+      padding: 8px 6px; border-color: var(--amber); background: rgba(210,153,34,0.15); color: #f2cc60;
+    }
+
+    .curl-row { display: grid; grid-template-columns: 58px 1fr 58px; gap: 6px; align-items: center; margin-top: 6px; }
+    .meter {
+      position: relative; height: 22px; background: #0d1117; border: 1px solid var(--border);
+      border-radius: 5px; overflow: hidden;
+    }
+    .meter-fill { height: 100%; background: linear-gradient(90deg, #1f6feb, #2ea043); transition: width 0.12s; }
+    .meter-txt {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+    }
+
+    /* Arm 6-DoF pad */
+    .arm-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px; margin-top: 6px; }
+    .pad3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .pad2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .pad-label { font-size: 10.5px; color: var(--muted); text-align: center; margin-bottom: 3px; font-weight: 600; }
+
+    .footer { margin-top: auto; }
+    .msg { font-size: 12px; color: #9ecbff; font-weight: 600; }
+    .coords {
+      margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between;
+    }
+
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--blue); color: #fff; padding: 7px 14px; border-radius: 8px;
+      font-weight: 700; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="top-l">
+        <span class="logo">Unitree H2 双臂 + Dual Sharpa 22-DoF</span>
+        <span class="tag-rtx">Ego + 双腕 RGB-D</span>
+        <span class="tag-qp">GraspQP 双手小脑</span>
+        <select id="modeSelect" aria-label="切换任务难度"></select>
+      </div>
+      <div class="top-r">
+        <span id="statusBadge" class="badge">0/3 进行中</span>
+        <button id="btnPrompt" class="btn primary" type="button">复制 Skydive 提示词</button>
+        <button id="btnUndo" class="btn" type="button"><kbd>P</kbd> 撤销</button>
+        <button id="btnHold" class="btn" style="color:#ff7b72;border-color:rgba(248,81,73,0.55)" type="button"><kbd>Esc</kbd> 保持</button>
+        <button id="btnTrace" class="btn" type="button">导出轨迹</button>
+        <button id="btnReset" class="btn" type="button"><kbd>Shift+R</kbd> 重置</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="vpBox" class="viewport">
+        <img id="vpImg" src="/api/frame" alt="Unitree H2 机载三路 RGB-D（头部 Ego + 左腕 + 右腕 + 匹配深度图）" />
+      </section>
+
+      <aside class="side">
+        <!-- 0. Bimanual Active Arm/Mode Switcher -->
+        <section class="card">
+          <div class="card-t">
+            <span>0 · 双臂切换 & 同步协同（14-DoF 防自碰 QP-IK）</span>
+            <span id="activeSideLabel" class="sub-t">右臂 + 右手 (R)</span>
+          </div>
+          <div class="row3">
+            <button class="act side-btn side-l" data-side="left" data-act="[" type="button"><kbd>[</kbd> 左臂 L</button>
+            <button class="act side-btn side-r active" data-side="right" data-act="]" type="button"><kbd>]</kbd> 右臂 R</button>
+            <button class="act side-btn side-b" data-side="both" data-act="\" type="button"><kbd>\</kbd> 双臂协同</button>
+          </div>
+        </section>
+
+        <!-- 1. 3-Step Causal Milestones -->
+        <section class="card">
+          <div class="card-t">
+            <span>1 · 三步因果里程碑（须全部独立完成）</span>
+            <span id="stepCountTxt" class="sub-t">步数 0</span>
+          </div>
+          <div class="steps">
+            <div id="ms1" class="step-item"><span>① 勾握拉手拉开抽屉 (≥125mm)</span><span id="ms1v" class="step-val">0.0mm</span></div>
+            <div id="ms2" class="step-item"><span>② 分拣目标块入屉（避开干扰物）</span><span id="ms2v" class="step-val">待入屉</span></div>
+            <div id="ms3" class="step-item"><span>③ 推合抽屉闭合 (≤32mm)</span><span id="ms3v" class="step-val">待闭合</span></div>
+          </div>
+        </section>
+
+        <!-- 2. Open-Source GraspQP 22-DoF Hand-Only Cerebellum (Fixed-Wrist, No Arm Cheat!) -->
+        <section class="card">
+          <div class="card-t">
+            <span>2 · 当前手 GraspQP 22-DoF 小脑（固定手腕）</span>
+            <span id="graspStatus" class="sub-t">待命</span>
+          </div>
+          <div class="row2">
+            <button class="act grasp" data-act="space" type="button"><kbd>Space</kbd> GraspQP 抓稳</button>
+            <button class="act release" data-act="c" type="button"><kbd>C</kbd> 柔顺放手</button>
+          </div>
+          <div class="qp-meta">
+            <span id="qpScore">E_fc: -- · 接触点: --</span>
+            <span id="qpTime">穿模: -- · 耗时: --</span>
+          </div>
+        </section>
+
+        <!-- 3. 22-DoF Dexterous Hand Presets & Curl -->
+        <section class="card">
+          <div class="card-t">
+            <span>3 · Sharpa 22-DoF 灵巧手型</span>
+            <span id="presetLabel" class="sub-t">全张开</span>
+          </div>
+          <div class="row5">
+            <button class="act preset-btn" data-preset="open" data-act="y" type="button"><kbd>Y</kbd> 张开</button>
+            <button class="act preset-btn" data-preset="pinch" data-act="7" type="button"><kbd>7</kbd> 二指</button>
+            <button class="act preset-btn" data-preset="power" data-act="8" type="button"><kbd>8</kbd> 五指</button>
+            <button class="act preset-btn" data-preset="hook" data-act="9" type="button"><kbd>9</kbd> 勾握</button>
+            <button class="act preset-btn" data-preset="poke" data-act="0" type="button"><kbd>0</kbd> 食指</button>
+          </div>
+          <div class="curl-row">
+            <button class="act" data-act="z" type="button"><kbd>Z</kbd> 松</button>
+            <div class="meter">
+              <div id="curlFill" class="meter-fill" style="width: 5%"></div>
+              <div id="curlTxt" class="meter-txt">闭合 5%</div>
+            </div>
+            <button class="act" data-act="x" type="button"><kbd>X</kbd> 紧</button>
+          </div>
+        </section>
+
+        <!-- 4. Unitree H2 Active 7-DoF Arm Positioning & Wrist Rotation -->
+        <section class="card">
+          <div class="card-t">
+            <span>4 · H2 当前臂 7-DoF 空间平移与转腕</span>
+            <button id="btnFrame" class="btn" style="padding:2px 7px;font-size:11px" data-act="tab" type="button"><kbd>Tab</kbd> <span id="frameTxt">World</span></button>
+          </div>
+          <div class="row3">
+            <button class="act gear-btn" data-gear="fine" data-act="1" type="button"><kbd>1</kbd> 精细 10mm</button>
+            <button class="act gear-btn" data-gear="std" data-act="2" type="button"><kbd>2</kbd> 标准 25mm</button>
+            <button class="act gear-btn" data-gear="fast" data-act="3" type="button"><kbd>3</kbd> 快速 60mm</button>
+          </div>
+          <div class="arm-grid">
+            <div>
+              <div class="pad-label">平移（对齐 Ego 头部视角）</div>
+              <div class="pad3">
+                <button class="act" data-act="q" type="button"><kbd>Q</kbd> 下</button>
+                <button class="act" data-act="w" type="button"><kbd>W</kbd> 前</button>
+                <button class="act" data-act="e" type="button"><kbd>E</kbd> 上</button>
+                <button class="act" data-act="a" type="button"><kbd>A</kbd> 左</button>
+                <button class="act" data-act="s" type="button"><kbd>S</kbd> 后</button>
+                <button class="act" data-act="d" type="button"><kbd>D</kbd> 右</button>
+              </div>
+            </div>
+            <div>
+              <div class="pad-label">绕指尖转腕</div>
+              <div class="pad3">
+                <button class="act" data-act="u" type="button"><kbd>U</kbd> 滚-</button>
+                <button class="act" data-act="i" type="button"><kbd>I</kbd> 抬</button>
+                <button class="act" data-act="o" type="button"><kbd>O</kbd> 滚+</button>
+                <button class="act" data-act="j" type="button"><kbd>J</kbd> 左</button>
+                <button class="act" data-act="k" type="button"><kbd>K</kbd> 低</button>
+                <button class="act" data-act="l" type="button"><kbd>L</kbd> 右</button>
+              </div>
+            </div>
+          </div>
+          <div class="row2" style="margin-top:6px">
+            <button class="act" data-act="n" type="button"><kbd>N</kbd> 双臂靠拢 →←</button>
+            <button class="act" data-act="m" type="button"><kbd>M</kbd> 双臂分开 ←→</button>
+          </div>
+        </section>
+
+        <!-- 5. Status & Coordinates -->
+        <section class="card footer">
+          <div id="msgLine" class="msg">场景加载中...</div>
+          <div class="coords">
+            <span id="coordGrasp">夹持点: --</span>
+            <span id="coordTip">食指尖: --</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+  (() => {
+    let busy = false;
+    let toastTimer = null;
+    let shownFrameSeq = -1;
+    let pendingFrameSeq = -1;
+    let frameLoading = false;
+
+    function requestFrame(seq) {
+      if (seq == null || seq <= shownFrameSeq) return;
+      pendingFrameSeq = Math.max(pendingFrameSeq, seq);
+      if (frameLoading) return;
+      const loadNext = () => {
+        if (pendingFrameSeq <= shownFrameSeq) { frameLoading = false; return; }
+        frameLoading = true;
+        const targetSeq = pendingFrameSeq;
+        const probe = new Image();
+        probe.onload = () => {
+          document.getElementById("vpImg").src = probe.src;
+          shownFrameSeq = Math.max(shownFrameSeq, targetSeq);
+          loadNext();
+        };
+        probe.onerror = () => { frameLoading = false; };
+        probe.src = `/api/frame?seq=${targetSeq}`;
+      };
+      loadNext();
+    }
+
+    function toast(t) {
+      const el = document.getElementById("toast");
+      el.textContent = t; el.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+    async function send(action, value = null) {
+      if (busy) return;
+      busy = true;
+      if (action === "space") document.getElementById("graspStatus").textContent = "GraspQP 求解中...";
+      try {
+        const r = await fetch("/api/cmd", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, value }),
+        });
+        const result = await r.json();
+        if (r.ok) render(result);
+        else toast(result.detail || "指令执行失败");
+      } catch {
+        toast("未收到指令结果，请检查连接和当前姿态");
+      } finally {
+        busy = false;
+      }
+    }
+    function render(st) {
+      if (!st || !st.ready) return;
+      if (st.frame_seq != null) requestFrame(st.frame_seq);
+      const msel = document.getElementById("modeSelect");
+      if (msel.value !== st.mode_id && [...msel.options].some(o => o.value === st.mode_id)) msel.value = st.mode_id;
+
+      const badge = document.getElementById("statusBadge");
+      if (st.success) { badge.textContent = "任务完成 ✓"; badge.className = "badge ok"; }
+      else if (st.milestones_done > 0) { badge.textContent = `${st.milestones_done}/3 里程碑`; badge.className = "badge prog"; }
+      else { badge.textContent = "0/3 进行中"; badge.className = "badge"; }
+      document.getElementById("vpBox").className = st.success ? "viewport done" : "viewport";
+      document.getElementById("stepCountTxt").textContent = `步数 ${st.step_count}`;
+
+      document.getElementById("ms1").classList.toggle("done", !!st.m1_opened);
+      document.getElementById("ms1v").textContent = `${st.drawer_open_mm.toFixed(0)}mm${st.m1_opened ? " ✓" : ""}`;
+      document.getElementById("ms2").classList.toggle("done", !!st.m2_sorted);
+      const inList = Object.entries(st.in_drawer || {}).filter(([, v]) => v).map(([k]) => ({orange_cube:"橙块",blue_cyl:"蓝柱",gray_cube:"灰干扰"}[k]||k));
+      document.getElementById("ms2v").textContent = st.m2_sorted ? "分拣达标 ✓" : (inList.length ? `屉内:${inList.join("+")}` : "待入屉");
+      document.getElementById("ms3").classList.toggle("done", !!st.m3_closed);
+      document.getElementById("ms3v").textContent = st.m3_closed ? "已闭合 ✓" : `${st.drawer_open_mm.toFixed(0)}mm`;
+
+      const cmode = st.control_mode || st.active_side;
+      document.getElementById("activeSideLabel").textContent = st.active_side_label || (cmode === "both" ? "双臂同步协同 (L+R)" : (st.active_side === "left" ? "左臂 + 左手 (L)" : "右臂 + 右手 (R)"));
+      document.querySelectorAll(".side-btn").forEach(b => b.classList.toggle("active", b.dataset.side === cmode));
+
+      document.getElementById("graspStatus").textContent = st.grasp_status;
+      const cb = st.cerebellum || {};
+      if (cb.last_solve_ms != null) {
+        const efc = cb.last_e_fc != null ? Number(cb.last_e_fc).toFixed(2) : "--";
+        const pen = cb.last_e_pen_mm != null ? `${Number(cb.last_e_pen_mm).toFixed(1)}mm` : "--";
+        document.getElementById("qpScore").textContent = `E_fc: ${efc} · 接触: ${cb.last_contacts || 0}点`;
+        document.getElementById("qpTime").textContent = `穿模: ${pen} · ${Math.round(cb.last_solve_ms)}ms`;
+      } else {
+        document.getElementById("qpScore").textContent = "固定手腕 22-DoF · 待求解";
+        document.getElementById("qpTime").textContent = "Warp-SDF + qpth";
+      }
+      document.getElementById("presetLabel").textContent = st.preset_label;
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === st.preset));
+      document.querySelectorAll(".gear-btn").forEach(b => b.classList.toggle("active", b.dataset.gear === st.gear));
+      document.getElementById("frameTxt").textContent = st.frame_mode === "world" ? "World" : "Tool";
+      document.getElementById("curlFill").style.width = `${st.curl_pct}%`;
+      document.getElementById("curlTxt").textContent = `闭合 ${st.curl_pct}%`;
+
+      document.getElementById("msgLine").textContent = st.last_message;
+      const g = st.grasp_xyz_mm || [0,0,0];
+      const ik = st.ik_status || {};
+      const ikInfo = ik.min_arm_arm_mm != null && ik.min_arm_arm_mm < 500
+        ? `QP-IK 臂距 ${Math.round(ik.min_arm_arm_mm)}mm${ik.collision_guarded ? " 🛡️" : ""}`
+        : `QP-IK 14-DoF`;
+      document.getElementById("coordGrasp").textContent = `夹持点(${g[0].toFixed(0)}, ${g[1].toFixed(0)}, ${g[2].toFixed(0)})mm`;
+      document.getElementById("coordTip").textContent = ikInfo;
+    }
+
+    async function init() {
+      const meta = await (await fetch("/api/meta")).json();
+      const msel = document.getElementById("modeSelect");
+      msel.innerHTML = "";
+      for (const m of (meta.modes || [])) {
+        const o = document.createElement("option");
+        o.value = m.id; o.textContent = m.title;
+        msel.appendChild(o);
+      }
+      render(await (await fetch("/api/state")).json());
+
+      const es = new EventSource("/api/events");
+      es.onmessage = (e) => { try { render(JSON.parse(e.data)); } catch {} };
+
+      msel.addEventListener("change", () => send("mode", msel.value));
+      document.querySelectorAll("[data-act]").forEach(btn => {
+        btn.addEventListener("click", () => send(btn.dataset.act));
+      });
+      document.getElementById("btnUndo").addEventListener("click", () => send("p"));
+      document.getElementById("btnHold").addEventListener("click", () => send("esc"));
+      document.getElementById("btnTrace").addEventListener("click", () => { window.location.href = "/api/trace"; });
+      document.getElementById("btnReset").addEventListener("click", () => send("reset", "next"));
+      document.getElementById("btnPrompt").addEventListener("click", async () => {
+        const text = await (await fetch("/api/prompt")).text();
+        try { await navigator.clipboard.writeText(text); toast("已复制 Skydive 提示词"); }
+        catch { window.prompt("复制提示词：", text); }
+      });
+
+      const keyMap = new Set(["w","s","a","d","e","q","n","m","i","k","j","l","u","o","y","7","8","9","0","z","x","1","2","3","c","p","[","]","\\"]);
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)) return;
+        if (e.shiftKey && e.key.toLowerCase() === "r") { e.preventDefault(); send("reset", "next"); return; }
+        if (e.key === " ") { e.preventDefault(); send("space"); return; }
+        if (e.key === "Tab") { e.preventDefault(); send("tab"); return; }
+        if (e.key === "Escape") { e.preventDefault(); send("esc"); return; }
+        const k = e.key.toLowerCase();
+        if (keyMap.has(k)) { e.preventDefault(); send(k); }
+      });
+    }
+    init();
+  })();
+  </script>
+</body>
+</html>

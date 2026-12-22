@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dex-skydive"
+version = "0.1.0"
+description = "Zero-privilege bimanual dexterous manipulation benchmark & cockpit for Unitree H2 + dual Sharpa Wave 22-DoF hands across MuJoCo 3.5 and NVIDIA Isaac Lab 2.3 RTX"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = {file = "LICENSE"}
+authors = [
+    {name = "wxx7777"},
+]
+keywords = [
+    "robotics",
+    "dexterous-manipulation",
+    "bimanual-manipulation",
+    "humanoid",
+    "unitree-h2",
+    "sharpa-wave",
+    "graspqp",
+    "isaac-lab",
+    "mujoco",
+    "embodied-ai",
+    "rgbd",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "mujoco>=3.2.5,<3.6",
+    "numpy>=1.26,<2.4",
+    "scipy>=1.13,<2",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "pillow>=10.4,<13",
+]
+
+[project.optional-dependencies]
+assets = ["trimesh>=4,<5"]
+dev = [
+    "pytest>=8,<9",
+    "httpx>=0.27,<1",
+]
+
+[project.urls]
+Homepage = "https://github.com/wxx7777/dex-skydive"
+Repository = "https://github.com/wxx7777/dex-skydive"
+Issues = "https://github.com/wxx7777/dex-skydive/issues"
+Releases = "https://github.com/wxx7777/dex-skydive/releases"
+
+[project.scripts]
+dex-skydive = "dex_skydive.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dex_skydive = ["web/static/*", "isaac_lab/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
