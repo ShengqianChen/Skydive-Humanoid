@@ -5,7 +5,7 @@
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · 宇树 G1 仿真与真机全身操控演示。" width="100%"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · 宇树 Unitree G1（真机与仿真全身操控）与 Unitree H2 + 双 Sharpa Wave（58 自由度双臂灵巧操作）联合平台。" width="100%"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,10 @@
   <a href="README.md"><img src="docs/links/en.svg" height="40" alt="English"></a>
 </p>
 
-**Skydive-Humanoid** 让 Skydive 直接通过浏览器操控 **宇树 Unitree G1 真机** 与 **MuJoCo Real2Sim 仿真**。每次点击执行一个离散全身或灵巧手原语，由 **Anchor 1** 以 50 Hz 闭环跟踪骨盆、双腕与双踝，并在网页端实时刷新机载感知视图。
+**Skydive-Humanoid** 让 Skydive 直接通过浏览器操控双足人形机器人，现同时覆盖两大互补平台：
+
+- **宇树 Unitree G1（真机部署 & MuJoCo Real2Sim 全身操控）**：每次点击执行离散全身或 **BrainCo Revo2Touch** 灵巧手原语，由 **Anchor 1** 以 50 Hz 闭环跟踪骨盆、双腕与双踝，并在网页端实时刷新头部 Ego RGB-D、本体 HUD 与指尖触觉反馈。
+- **宇树 Unitree H2 + 双 Sharpa Wave 58 自由度（[`dex-skydive/`](dex-skydive/README_zh.md)）**：面向 `2×7-DoF` 双臂 + `2×22-DoF` 灵巧手的双臂灵巧操作平台，在 **NVIDIA Isaac Lab 2.3 (RTX)** 与 **MuJoCo 3.5** 双物理引擎上共享 3 路机载 RGB-D（头部 Ego + 左右腕下掌心）、14-DoF 防自碰 QP-IK 与固定手腕 RGB-D **ETH RSL GraspQP** 力封闭抓握。
 
 > **真机部署严格仅使用机载本体感知（无外部第三方相机 · 无动捕 · 无物体特权真值）**
 >
@@ -42,6 +45,23 @@
       <a href="https://shengqianchen.github.io/Skydive-Humanoid/#console"><img src="docs/media/console.webp" width="320" alt="头部 RGB 与深度随网页控制实时刷新。"></a>
       <br><strong>仿真控制台 · RGB 与深度</strong>
       <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#console">10× · 01:04</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="34%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="宇树 Unitree H2 + 双 Sharpa Wave 在 NVIDIA Isaac Lab RTX 上完成三步双臂协作收纳。"></a>
+      <br><strong>宇树 H2 + 双 Sharpa · 双臂收纳</strong>
+      <br><a href="dex-skydive/README_zh.md">Isaac Lab RTX 三步协作 · 41s</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/demo_rgbd_6view.gif" width="320" alt="宇树 Unitree H2 六路机载 RGB-D：头部 Ego 与左右腕下掌心同步深度图。"></a>
+      <br><strong>宇树 H2 · 六路机载 RGB-D</strong>
+      <br><a href="dex-skydive/README_zh.md">头部 Ego + 左右腕下掌心对齐深度</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="320" alt="宇树 Unitree H2 + 双 Sharpa 实时控制台与 GraspQP 22-DoF 遥测。"></a>
+      <br><strong>宇树 H2 · GraspQP 22-DoF 控制台</strong>
+      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · Python 接口</a>
     </td>
   </tr>
 </table>
@@ -92,6 +112,18 @@ python scripts/operator_cli.py
   ```
 - 更多硬件接线、相机与排障细节见 [README_REAL_ROBOT.md](README_REAL_ROBOT.md)。
 
+### 3. 宇树 Unitree H2 + 双 Sharpa Wave 58 自由度（Isaac Lab RTX & MuJoCo）
+
+双臂灵巧操作平台（`2×7-DoF` 双臂 + `2×22-DoF` Sharpa Wave 灵巧手，内置 14-DoF 防自碰 QP-IK 与固定手腕 RGB-D **GraspQP**）：
+
+```bash
+cd dex-skydive
+pip install -e ".[dev]"
+pytest -v -rs
+```
+
+完整 RTX GPU 一键部署（`:8766` Isaac Lab RTX 与 `:8765` MuJoCo 3.5）、`v2-unified` 统一键位与零依赖 Python 客户端见 [`dex-skydive/README_zh.md`](dex-skydive/README_zh.md)（[English](dex-skydive/README.md)）及 [`examples/agent_client.py`](dex-skydive/examples/agent_client.py)。
+
 ## 操作指南
 
 <p align="center">
@@ -131,26 +163,9 @@ python scripts/operator_cli.py
 
 ## 双臂灵巧操作扩展：宇树 Unitree H2 + 双 Sharpa Wave（`dex-skydive/`）
 
-除宇树 G1 全身操控与真机部署外，仓库还集成了 **[`dex-skydive/`](dex-skydive/README_zh.md)** 子项目——面向 **宇树 Unitree H2（2×7-DoF 双臂）+ 双 Sharpa Wave（2×22-DoF 灵巧手，共 58 活动自由度）** 的双臂灵巧操作平台，在 **NVIDIA Isaac Lab 2.3 (RTX)** 与 **MuJoCo 3.5** 双物理引擎上提供完全一致的 3 路机载 RGB-D 感知与统一控制接口。
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="420" alt="宇树 H2 + 双 Sharpa Wave 在 NVIDIA Isaac Lab RTX 上完成三步双臂协作收纳。"></a>
-      <br><strong>宇树 H2 + 双 Sharpa · 双臂协作收纳</strong>
-      <br><a href="dex-skydive/README_zh.md">完整文档与高清视频 →</a>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="420" alt="DexSkydive 六路机载 RGB-D 实时控制台与 GraspQP 力封闭遥测。"></a>
-      <br><strong>3 路机载 RGB-D 控制台 · GraspQP 22-DoF</strong>
-      <br><a href="dex-skydive/examples/agent_client.py">Python Agent 示例 →</a>
-    </td>
-  </tr>
-</table>
-
 - **大脑与手部小脑解耦**：VLM / Agent 通过纯 NumPy **14-DoF 防自碰 QP-IK** 控制双臂空间对位（实时拦截双臂互碰与臂-躯干/头部碰撞）；按 `Space` 时手腕锁死，由机载 RGB-D 驱动开源 **ETH RSL GraspQP** 求解 22-DoF 力封闭抓取，并经真实物理触觉与掉物检测闭环验证。
-- **双引擎一套接口**：在 **Isaac Lab 2.3 RTX**（`:8766`）和 **MuJoCo 3.5**（`:8765`）上共享 `v2-unified` 键位、头部 Ego + 左右腕下掌心 3 路对齐 RGB-D 以及脱敏可回放轨迹。
-- **快速开始**：见 [`dex-skydive/README_zh.md`](dex-skydive/README_zh.md)（[English](dex-skydive/README.md)），支持本地 CPU 回归测试（`cd dex-skydive && pip install -e ".[dev]" && pytest`）与一键 RTX GPU 部署。
+- **双引擎一套接口**：在 **NVIDIA Isaac Lab 2.3 (RTX)**（`:8766`）和 **MuJoCo 3.5**（`:8765`）上共享 `v2-unified` 键位、3 路对齐 RGB-D（`ego`、`left_wrist`、`right_wrist`）及脱敏可回放轨迹。
+- **完整文档与高清视频**：见 [`dex-skydive/README_zh.md`](dex-skydive/README_zh.md)（[English](dex-skydive/README.md)）及双引擎实机对比图 [`dual_engine_overview.jpg`](dex-skydive/docs/assets/dual_engine_overview.jpg)。
 
 ## 致谢与许可
 

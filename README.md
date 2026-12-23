@@ -5,7 +5,7 @@
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · Unitree G1 whole-body manipulation in MuJoCo and on real hardware." width="100%"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · Unitree G1 (real & MuJoCo whole-body) and Unitree H2 + Dual Sharpa Wave (58-DoF Isaac Lab RTX & MuJoCo)." width="100%"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,10 @@
   <a href="README.zh-CN.md"><img src="docs/links/zh.svg" height="40" alt="中文指南"></a>
 </p>
 
-**Skydive-Humanoid** lets Skydive control a **real Unitree G1 humanoid** as well as a **MuJoCo Real2Sim G1** directly through a browser. Each click executes a discrete whole-body or dexterous-hand primitive tracked at 50 Hz by **Anchor 1** (pelvis, wrists, and ankles) and refreshes all onboard sensory panels.
+**Skydive-Humanoid** lets Skydive control humanoid robots directly through a browser across two complementary platforms:
+
+- **Unitree G1 (Real Robot & MuJoCo Real2Sim Whole-Body)**: Discrete whole-body and **BrainCo Revo2Touch** dexterous-hand primitives tracked at 50 Hz by **Anchor 1** (pelvis, wrists, and ankles) with onboard ego RGB-D, proprioception HUD, and fingertip tactile feedback.
+- **Unitree H2 + Dual Sharpa Wave 58-DoF ([`dex-skydive/`](dex-skydive/README.md))**: Bimanual 2×7-DoF arm + 2×22-DoF dexterous-hand manipulation running identically on **NVIDIA Isaac Lab 2.3 (RTX)** and **MuJoCo 3.5**, powered by 3× onboard RGB-D cameras (`ego`, `left_wrist`, `right_wrist`), 14-DoF collision-avoidance QP-IK, and fixed-wrist RGB-D **ETH RSL GraspQP** force-closure grasping.
 
 > **Onboard-Only Real-Robot Deployment (Zero External Cameras · Zero MoCap · Zero Privileged Object State)**
 >
@@ -42,6 +45,23 @@
       <a href="https://shengqianchen.github.io/Skydive-Humanoid/#console"><img src="docs/media/console.webp" width="320" alt="Head camera RGB and depth views update as the web controls move G1."></a>
       <br><strong>Sim Web console · RGB &amp; depth</strong>
       <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#console">Screen recording · 10× · 01:04</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="34%" align="center" valign="top">
+      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="Unitree H2 + Dual Sharpa Wave 3-step bimanual drawer organization in NVIDIA Isaac Lab RTX."></a>
+      <br><strong>Unitree H2 + Dual Sharpa · Bimanual</strong>
+      <br><a href="dex-skydive/README.md">Isaac Lab RTX 3-step organizer · 41s</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/demo_rgbd_6view.gif" width="320" alt="Unitree H2 6-stream onboard RGB-D cameras: head Ego + left & right palmar wrist views."></a>
+      <br><strong>Unitree H2 · 6-Stream Onboard RGB-D</strong>
+      <br><a href="dex-skydive/README.md">Ego + L/R palmar wrist RGB &amp; depth</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="320" alt="Unitree H2 + Dual Sharpa Web Cockpit with 14-DoF QP-IK and GraspQP telemetry."></a>
+      <br><strong>Unitree H2 · GraspQP 22-DoF Cockpit</strong>
+      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · Python API</a>
     </td>
   </tr>
 </table>
@@ -92,6 +112,18 @@ python scripts/operator_cli.py
   ```
 - See [README_REAL_ROBOT.md](README_REAL_ROBOT.md) for detailed hardware wiring, camera setup, and troubleshooting.
 
+### 3. Unitree H2 + Dual Sharpa Wave 58-DoF (Isaac Lab RTX & MuJoCo)
+
+For 58-DoF bimanual dexterous manipulation (`2×7-DoF` arms + `2×22-DoF` Sharpa Wave hands with 14-DoF collision-avoidance QP-IK and fixed-wrist RGB-D **GraspQP**):
+
+```bash
+cd dex-skydive
+pip install -e ".[dev]"
+pytest -v -rs
+```
+
+See [`dex-skydive/README.md`](dex-skydive/README.md) ([简体中文](dex-skydive/README_zh.md)) for one-command RTX GPU deployment (`:8766` Isaac Lab RTX & `:8765` MuJoCo 3.5), full `v2-unified` keymap, and the [`examples/agent_client.py`](dex-skydive/examples/agent_client.py) Python client.
+
 ## Controls
 
 <p align="center">
@@ -130,26 +162,9 @@ Give the agent access to the running console and a goal such as the following.
 
 ## Bimanual Dexterous Manipulation: Unitree H2 + Dual Sharpa Wave (`dex-skydive/`)
 
-In addition to whole-body Unitree G1 manipulation, this repository includes **[`dex-skydive/`](dex-skydive/README.md)** — a 58-DoF bimanual dexterous manipulation platform for **Unitree H2 (2×7-DoF arms) + Dual Sharpa Wave (2×22-DoF hands)** running with identical controls and onboard 3× RGB-D sensing across **NVIDIA Isaac Lab 2.3 (RTX)** and **MuJoCo 3.5**.
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="420" alt="Unitree H2 + Dual Sharpa Wave 3-step bimanual drawer organization in NVIDIA Isaac Lab RTX."></a>
-      <br><strong>Unitree H2 + Dual Sharpa · Bimanual Organizer</strong>
-      <br><a href="dex-skydive/README.md">Full docs &amp; HD demos →</a>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="420" alt="DexSkydive 6-stream onboard RGB-D cockpit with GraspQP force-closure telemetry."></a>
-      <br><strong>Onboard 3× RGB-D Cockpit · GraspQP 22-DoF</strong>
-      <br><a href="dex-skydive/examples/agent_client.py">Python Agent Client →</a>
-    </td>
-  </tr>
-</table>
-
-- **Brain / Hand Split**: The VLM / GUI agent steers the 2×7-DoF arms via a pure-NumPy **14-DoF collision-avoidance QP-IK** (arm↔arm & arm↔torso/head); pressing `Space` freezes the wrist and runs onboard RGB-D **ETH RSL GraspQP** to synthesize 22-DoF force-closure grasps with real tactile contact & drop verification.
-- **One Robot, Two Physics Engines**: Unified `v2-unified` keymap, 3× synchronized onboard RGB-D streams (`ego`, `left_wrist`, `right_wrist`), and sanitized replayable traces across **Isaac Lab 2.3 RTX** (`:8766`) and **MuJoCo 3.5** (`:8765`).
-- **Quickstart**: See [`dex-skydive/README.md`](dex-skydive/README.md) ([简体中文](dex-skydive/README_zh.md)) for local CPU tests (`cd dex-skydive && pip install -e ".[dev]" && pytest`) and one-command RTX GPU setup.
+- **Brain / Hand Split**: The VLM / GUI agent steers the 2×7-DoF H2 arms via a pure-NumPy **14-DoF collision-avoidance QP-IK** (blocking arm↔arm and arm↔torso/head collisions); pressing `Space` freezes the wrist and runs onboard RGB-D **ETH RSL GraspQP** to synthesize 22-DoF force-closure grasps with real tactile contact & drop verification.
+- **One Robot, Two Physics Engines**: Unified `v2-unified` controls, 3× synchronized onboard RGB-D streams (`ego`, `left_wrist`, `right_wrist`), and sanitized replayable traces running identically on **NVIDIA Isaac Lab 2.3 (RTX)** (`:8766`) and **MuJoCo 3.5** (`:8765`).
+- **Full Documentation & HD Videos**: See [`dex-skydive/README.md`](dex-skydive/README.md) ([简体中文](dex-skydive/README_zh.md)) and the dual-engine comparison [`dual_engine_overview.jpg`](dex-skydive/docs/assets/dual_engine_overview.jpg).
 
 ## Credits and licenses
 
