@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/casia-mais-drl.png" width="500" alt="中国科学院自动化研究所（CASIA） · 多模态人工智能系统全国重点实验室（SKL-MAIS） · DRL CASIA">
+  <img src="assets/casia-mais-drl-bigai.png" width="760" alt="中国科学院自动化研究所（CASIA） · 多模态人工智能系统全国重点实验室（SKL-MAIS） · DRL CASIA · 北京通用人工智能研究院（BIGAI）">
 </p>
 
 <h1 align="center">Skydive-Humanoid</h1>
 
 <p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · 宇树 G1 仿真与真机全身操控演示。" width="100%"></a>
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/"><img src="docs/media/skydive-humanoid.webp" alt="Skydive-Humanoid · 宇树 Unitree G1（真机与仿真全身操控）与 Unitree H2 + 双 Sharpa Wave（58 自由度双臂灵巧操作）联合平台。" width="100%"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,10 @@
   <a href="README.md"><img src="docs/links/en.svg" height="40" alt="English"></a>
 </p>
 
-**Skydive-Humanoid** 让 Skydive 直接通过浏览器操控 **宇树 Unitree G1 真机** 与 **MuJoCo Real2Sim 仿真**。每次点击执行一个离散全身或灵巧手原语，由 **Anchor 1** 以 50 Hz 闭环跟踪骨盆、双腕与双踝，并在网页端实时刷新机载感知视图。
+**Skydive-Humanoid** 让 Skydive 直接通过浏览器操控双足人形机器人，现同时覆盖两大互补平台：
+
+- **宇树 Unitree G1（真机部署 & MuJoCo Real2Sim 全身操控）**：每次点击执行离散全身或 **BrainCo Revo2Touch** 灵巧手原语，由 **Anchor 1** 以 50 Hz 闭环跟踪骨盆、双腕与双踝，并在网页端实时刷新头部 Ego RGB-D、本体 HUD 与指尖触觉反馈。
+- **宇树 Unitree H2 + 双 Sharpa Wave 58 自由度（[`dex-skydive/`](dex-skydive/README_zh.md)）**：面向 `2×7-DoF` 双臂 + `2×22-DoF` 灵巧手的双臂灵巧操作平台，在 **NVIDIA Isaac Lab 2.3 (RTX)** 与 **MuJoCo 3.5** 双物理引擎上共享 3 路机载 RGB-D（头部 Ego + 左右腕下掌心）、14-DoF 防自碰 QP-IK 与固定手腕 RGB-D **ETH RSL GraspQP** 力封闭抓握。
 
 > **真机部署严格仅使用机载本体感知（无外部第三方相机 · 无动捕 · 无物体特权真值）**
 >
@@ -42,6 +45,23 @@
       <a href="https://shengqianchen.github.io/Skydive-Humanoid/#console"><img src="docs/media/console.webp" width="320" alt="头部 RGB 与深度随网页控制实时刷新。"></a>
       <br><strong>仿真控制台 · RGB 与深度</strong>
       <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#console">10× · 01:04</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="34%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="宇树 Unitree H2 + 双 Sharpa Wave 在 NVIDIA Isaac Lab RTX 上完成三步双臂协作收纳。"></a>
+      <br><strong>宇树 H2 + 双 Sharpa · 双臂收纳</strong>
+      <br><a href="dex-skydive/README_zh.md">Isaac Lab RTX 三步协作 · 41s</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="docs/media/h2-rgbd-6view.webp" width="320" alt="宇树 Unitree H2 六路机载 RGB-D：头部 Ego 与左右腕下掌心同步深度图。"></a>
+      <br><strong>宇树 H2 · 六路机载 RGB-D</strong>
+      <br><a href="dex-skydive/README_zh.md">头部 Ego + 左右腕下掌心深度</a>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="docs/media/h2-cockpit.webp" width="320" alt="宇树 Unitree H2 + 双 Sharpa 实时控制台与 GraspQP 22-DoF 遥测。"></a>
+      <br><strong>宇树 H2 · GraspQP 22-DoF 控制台</strong>
+      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · API</a>
     </td>
   </tr>
 </table>
@@ -92,6 +112,18 @@ python scripts/operator_cli.py
   ```
 - 更多硬件接线、相机与排障细节见 [README_REAL_ROBOT.md](README_REAL_ROBOT.md)。
 
+### 3. 宇树 Unitree H2 + 双 Sharpa Wave 58 自由度（Isaac Lab RTX & MuJoCo）
+
+双臂灵巧操作平台（`2×7-DoF` 双臂 + `2×22-DoF` Sharpa Wave 灵巧手，内置 14-DoF 防自碰 QP-IK 与固定手腕 RGB-D **GraspQP**）：
+
+```bash
+cd dex-skydive
+pip install -e ".[dev]"
+pytest -v -rs
+```
+
+完整 RTX GPU 一键部署（`:8766` Isaac Lab RTX 与 `:8765` MuJoCo 3.5）、`v2-unified` 统一键位与零依赖 Python 客户端见 [`dex-skydive/README_zh.md`](dex-skydive/README_zh.md)（[English](dex-skydive/README.md)）及 [`examples/agent_client.py`](dex-skydive/examples/agent_client.py)。
+
 ## 操作指南
 
 <p align="center">
@@ -129,8 +161,14 @@ python scripts/operator_cli.py
 
 </details>
 
+## 双臂灵巧操作扩展：宇树 Unitree H2 + 双 Sharpa Wave（`dex-skydive/`）
+
+- **大脑与手部小脑解耦**：VLM / Agent 通过纯 NumPy **14-DoF 防自碰 QP-IK** 控制双臂空间对位（实时拦截双臂互碰与臂-躯干/头部碰撞）；按 `Space` 时手腕锁死，由机载 RGB-D 驱动开源 **ETH RSL GraspQP** 求解 22-DoF 力封闭抓取，并经真实物理触觉与掉物检测闭环验证。
+- **双引擎一套接口**：在 **NVIDIA Isaac Lab 2.3 (RTX)**（`:8766`）和 **MuJoCo 3.5**（`:8765`）上共享 `v2-unified` 键位、3 路对齐 RGB-D（`ego`、`left_wrist`、`right_wrist`）及脱敏可回放轨迹。
+- **完整文档与高清视频**：见 [`dex-skydive/README_zh.md`](dex-skydive/README_zh.md)（[English](dex-skydive/README.md)）及双引擎实机对比图 [`dual_engine_overview.jpg`](dex-skydive/docs/assets/dual_engine_overview.jpg)。
+
 ## 致谢与许可
 
-项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i 与 [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 灵巧手。
+项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i 与 [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 灵巧手。[`dex-skydive/`](dex-skydive/) 子项目另基于 [宇树 H2](https://github.com/unitreerobotics/unitree_ros)、[Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml)、[ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp) 与 [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab)。
 
-原创软件采用 [Apache 2.0](LICENSE) 许可。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。
+原创软件采用 [Apache 2.0](LICENSE) 许可，[`dex-skydive/`](dex-skydive/) 子项目采用 [MIT License](dex-skydive/LICENSE) 许可。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。

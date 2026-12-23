@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 490" width="1120" height="490" role="img" aria-label="DexSkydive System Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="brainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="ikGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="graspGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="simGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#d97706" stop-opacity="0.15"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 20px; font-weight: 700; fill: #f8fafc; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; fill: #94a3b8; }
+      .box-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; font-weight: 700; fill: #f1f5f9; }
+      .box-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; fill: #cbd5e1; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; fill: #93c5fd; }
+      .edge-label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11.5px; font-weight: 600; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1120" height="490" rx="16" fill="url(#bgGrad)" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="38" class="title">DexSkydive · System Architecture</text>
+  <text x="36" y="60" class="subtitle">Unitree H2 (2×7-DoF Arms) + Dual Sharpa Wave (2×22-DoF Hands) = 58 Active DoFs</text>
+
+  <!-- Layer 1: Agent / Brain -->
+  <rect x="36" y="84" width="1024" height="72" rx="12" fill="url(#brainGrad)" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="60" y="114" class="box-title">Agent / Operator  (Skydive · VLM · Human)</text>
+  <text x="60" y="138" class="box-sub">Observes 3× Onboard RGB-D (Ego + L/R Palmar Wrist) + Proprioception &amp; Tactile Feedback</text>
+
+  <!-- Layer 2: Unified Action Interface -->
+  <rect x="36" y="182" width="1024" height="58" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+  <text x="60" y="207" class="box-title">Unified Action Interface  (v2-unified)</text>
+  <text x="60" y="227" class="mono">[ L | ] R | \ Both   ·   WASDEQ / IKJLUO / N,M / bimanual_delta   ·   Space Grasp / C Release</text>
+
+  <line x1="548" y1="156" x2="548" y2="178" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Layer 3 Left: 14-DoF QP-IK -->
+  <rect x="36" y="268" width="498" height="94" rx="12" fill="url(#ikGrad)" stroke="#a78bfa" stroke-width="1.4"/>
+  <text x="60" y="298" class="box-title">14-DoF Bimanual QP-IK</text>
+  <text x="392" y="298" class="mono" fill="#c4b5fd">bimanual_ik.py</text>
+  <text x="60" y="324" class="box-sub">Arm↔Arm &amp; Arm↔Body Collision Avoidance</text>
+  <text x="60" y="346" class="mono" fill="#ddd6fe">Outputs 2×7-DoF arm joint targets</text>
+
+  <!-- Layer 3 Right: RGB-D GraspQP -->
+  <rect x="562" y="268" width="498" height="94" rx="12" fill="url(#graspGrad)" stroke="#34d399" stroke-width="1.4"/>
+  <text x="586" y="298" class="box-title">RGB-D GraspQP Hand Controller</text>
+  <text x="936" y="298" class="mono" fill="#6ee7b7">graspqp_hand/</text>
+  <text x="586" y="324" class="box-sub">Depth Point Cloud → Fixed-Wrist Force Closure + Tactile Check</text>
+  <text x="586" y="346" class="mono" fill="#a7f3d0">Outputs 2×22-DoF finger joint targets</text>
+
+  <line x1="285" y1="240" x2="285" y2="264" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrowPurple)"/>
+  <line x1="811" y1="240" x2="811" y2="264" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Layer 4: Dual Physics Engines -->
+  <rect x="36" y="392" width="498" height="72" rx="12" fill="url(#simGrad)" stroke="#fb923c" stroke-width="1.4"/>
+  <text x="60" y="422" class="box-title">MuJoCo 3.5  (EGL · :8765)</text>
+  <text x="60" y="446" class="box-sub">Tasks: pick_place, stand_pin · Real contact tactile</text>
+
+  <rect x="562" y="392" width="498" height="72" rx="12" fill="url(#simGrad)" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="586" y="422" class="box-title">NVIDIA Isaac Lab 2.3  (RTX · :8766)</text>
+  <text x="586" y="446" class="box-sub">Tasks: Bimanual Organizer · PhysX 5 ContactSensor</text>
+
+  <line x1="240" y1="362" x2="240" y2="388" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrowPurple)"/>
+  <line x1="420" y1="362" x2="640" y2="388" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrowPurple)"/>
+  <line x1="855" y1="362" x2="855" y2="388" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="680" y1="362" x2="455" y2="388" stroke="#34d399" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrowGreen)"/>
+
+  <!-- Right feedback loop -->
+  <path d="M 1060 428 L 1084 428 L 1084 120 L 1064 120" fill="none" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <text x="1100" y="274" text-anchor="middle" transform="rotate(-90 1100 274)" class="edge-label" fill="#38bdf8">3× RGB-D + Tactile + State</text>
+</svg>

@@ -21,3 +21,7 @@ Some finger meshes also match [BrainCo's Revo2 description](https://github.com/B
 ## Demonstrations
 
 The drawer video preserves the original simulation frames and timing. The console clip crops the final browser session to the control panel and plays it at 10× speed. Animated previews use shorter excerpts. The two players have different timelines. The recordings illustrate individual simulated runs.
+
+## DexSkydive (`dex-skydive/`)
+
+The `dex-skydive/` bimanual dexterous manipulation subproject (Unitree H2 + Dual Sharpa Wave across NVIDIA Isaac Lab 2.3 RTX and MuJoCo 3.5) is contributed under the [MIT License](dex-skydive/LICENSE). It integrates third-party open-source robot descriptions and solvers fetched at setup time from [Unitree `unitree_ros`](https://github.com/unitreerobotics/unitree_ros), [Sharpa `sharpa-urdf-usd-xml`](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml), [ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp), [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab), and [MuJoCo](https://github.com/google-deepmind/mujoco).
