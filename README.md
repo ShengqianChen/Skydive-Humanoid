@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/casia-mais-drl.png" width="500" alt="CASIA · State Key Laboratory of Multimodal Artificial Intelligence Systems (SKL-MAIS) · DRL CASIA">
+  <img src="assets/casia-mais-drl-bigai.png" width="760" alt="CASIA · State Key Laboratory of Multimodal Artificial Intelligence Systems (SKL-MAIS) · DRL CASIA · Beijing Institute for General Artificial Intelligence (BIGAI)">
 </p>
 
 <h1 align="center">Skydive-Humanoid</h1>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/casia-mais-drl.png" width="500" alt="中国科学院自动化研究所（CASIA） · 多模态人工智能系统全国重点实验室（SKL-MAIS） · DRL CASIA">
+  <img src="assets/casia-mais-drl-bigai.png" width="760" alt="中国科学院自动化研究所（CASIA） · 多模态人工智能系统全国重点实验室（SKL-MAIS） · DRL CASIA · 北京通用人工智能研究院（BIGAI）">
 </p>
 
 <h1 align="center">Skydive-Humanoid</h1>
