@@ -71,11 +71,14 @@ if ! "${PY}" -c "import isaaclab, isaaclab_tasks" 2>/dev/null; then
 fi
 
 echo "=== [4/6] Installing MuJoCo 3.5, Web Stack, and ETH RSL GraspQP ==="
-"${PIP}" install "mujoco>=3.5,<3.6" fastapi uvicorn pillow scipy trimesh httpx pytest warp-lang qpth
+"${PIP}" install "mujoco>=3.5,<3.6" fastapi uvicorn pillow scipy trimesh httpx pytest \
+  transforms3d pycollada lxml rtree roma pyaml six warp-lang qpth
+"${PIP}" install --no-deps \
+  "pytorch_kinematics @ git+https://github.com/renezurbruegg/pytorch_kinematics@92c3b97bd2d7d99c5c5852dba2bb9be545f400ee"
 if [ ! -d "${ISAAC_ROOT}/graspqp/.git" ]; then
   git clone --depth 1 https://github.com/leggedrobotics/graspqp.git "${ISAAC_ROOT}/graspqp"
 fi
-"${PIP}" install --no-deps -e "${ISAAC_ROOT}/graspqp"
+"${PIP}" install --no-deps --no-build-isolation -e "${ISAAC_ROOT}/graspqp/graspqp"
 
 echo "=== [5/6] Fetching Unitree H2 & Sharpa Wave Robot Assets ==="
 if [ ! -d "${ISAAC_ROOT}/assets/unitree_ros/robots/h2_description" ]; then
@@ -88,8 +91,11 @@ fi
 
 echo "=== [6/6] Verifying unified GPU stack ==="
 "${PY}" - <<'PY'
-import mujoco, torch, warp
-print(f"OK | torch={torch.__version__} cuda={torch.cuda.is_available()} mujoco={mujoco.__version__} warp={warp.__version__}")
+import graspqp, mujoco, pytorch_kinematics, qpth, torch, warp
+print(
+    f"OK | torch={torch.__version__} cuda={torch.cuda.is_available()} "
+    f"mujoco={mujoco.__version__} warp={warp.__version__} graspqp={graspqp.__file__}"
+)
 PY
 echo "=== SETUP COMPLETE ==="
 REMOTE_EOF
