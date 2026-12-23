@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DexSkydive · Unitree H2 双臂 + Dual Sharpa 22-DoF (GraspQP)</title>
+  <link rel="stylesheet" href="/static/style.css?v=v2unified" />
+</head>
+<body>
+  <div class="app">
+    <!-- Minimal Top Bar -->
+    <header class="topbar">
+      <div class="top-left">
+        <span class="logo">Unitree H2 + Dual Sharpa</span>
+        <select id="taskSelect" class="task-select" aria-label="切换任务"></select>
+        <span id="goalText" class="goal-text">加载任务中...</span>
+      </div>
+      <div class="top-right">
+        <span id="statusBadge" class="badge">进行中</span>
+        <button id="btnPrompt" class="btn primary" type="button">复制 Skydive 提示词</button>
+        <button id="btnUndo" class="btn warn" type="button"><kbd>P</kbd> 撤销</button>
+        <button id="btnHold" class="btn danger" type="button"><kbd>Esc</kbd> 保持</button>
+        <button id="btnReset" class="btn" type="button">重置</button>
+        <button id="btnTrace" class="btn" type="button">导出</button>
+      </div>
+    </header>
+
+    <!-- Single-screen 2-column Workspace -->
+    <main class="workspace">
+      <!-- Left: Synchronized 3x2 Onboard RGB-D Sheet (1 Ego Head + 2 Wrists, each with pixel-aligned Depth) -->
+      <section id="rgbdBox" class="cameras" aria-label="三路机载 RGB-D 实时相机">
+        <img id="cam-rgbd" src="/api/frame/rgbd" alt="Unitree H2 机载三路 RGB-D（头部 Ego + 左腕 + 右腕 + 匹配深度图）" />
+        <span id="contactPill" class="contact-pill">未接触物体</span>
+      </section>
+
+      <!-- Right: Clean Skydive-Friendly Control Panel -->
+      <aside class="controls" aria-label="分层控制面板">
+        <!-- 1. Active Arm/Hand & Precision Gear -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">1 · 双臂切换 & 步长档位</span>
+            <button id="btnFrame" class="mini-btn" type="button"><kbd>Tab</kbd> <span id="frameLabel">World</span></button>
+          </div>
+          <div class="gear-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 6px;">
+            <button class="gear-btn side-btn" data-side="left" data-action="[" type="button"><kbd>[</kbd> 左臂 L</button>
+            <button class="gear-btn side-btn active" data-side="right" data-action="]" type="button"><kbd>]</kbd> 右臂 R</button>
+            <button class="gear-btn side-btn" data-side="both" data-action="\" type="button"><kbd>\</kbd> 双臂协同</button>
+          </div>
+          <div class="gear-row">
+            <button class="gear-btn" data-action="1" type="button"><kbd>1</kbd> 精细 <em>10mm / 5°</em></button>
+            <button class="gear-btn active" data-action="2" type="button"><kbd>2</kbd> 标准 <em>25mm / 12°</em></button>
+            <button class="gear-btn" data-action="3" type="button"><kbd>3</kbd> 快速 <em>60mm / 26°</em></button>
+          </div>
+        </section>
+
+        <!-- 2. Wrist 6-DoF -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">2 · 腕部移动 & 转腕（绕指尖中心）</span>
+            <span id="poseText" class="mono-dim">XYZ: --</span>
+          </div>
+          <div class="wrist-split">
+            <div class="pad-group">
+              <div class="pad-label">平移 XYZ</div>
+              <div class="pad-grid">
+                <button class="act-btn" data-action="q" type="button"><kbd>Q</kbd><span>降 ↓</span></button>
+                <button class="act-btn" data-action="w" type="button"><kbd>W</kbd><span>前 ↑</span></button>
+                <button class="act-btn" data-action="e" type="button"><kbd>E</kbd><span>升 ↑</span></button>
+                <button class="act-btn" data-action="a" type="button"><kbd>A</kbd><span>左 ←</span></button>
+                <button class="act-btn" data-action="s" type="button"><kbd>S</kbd><span>后 ↓</span></button>
+                <button class="act-btn" data-action="d" type="button"><kbd>D</kbd><span>右 →</span></button>
+              </div>
+            </div>
+            <div class="pad-group">
+              <div class="pad-label">旋转 RPY</div>
+              <div class="pad-grid">
+                <button class="act-btn" data-action="u" type="button"><kbd>U</kbd><span>滚转 ↺</span></button>
+                <button class="act-btn" data-action="i" type="button"><kbd>I</kbd><span>抬头 ↥</span></button>
+                <button class="act-btn" data-action="o" type="button"><kbd>O</kbd><span>滚转 ↻</span></button>
+                <button class="act-btn" data-action="j" type="button"><kbd>J</kbd><span>左偏 ↶</span></button>
+                <button class="act-btn" data-action="k" type="button"><kbd>K</kbd><span>低头 ↧</span></button>
+                <button class="act-btn" data-action="l" type="button"><kbd>L</kbd><span>右偏 ↷</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="gear-row" style="grid-template-columns: 1fr 1fr; margin-top: 6px;">
+            <button class="act-btn wide" data-action="n" type="button"><kbd>N</kbd><span>双臂靠拢 →←</span></button>
+            <button class="act-btn wide" data-action="m" type="button"><kbd>M</kbd><span>双臂分开 ←→</span></button>
+          </div>
+        </section>
+
+        <!-- 3. Sharpa 22-DoF Synergy Grasp -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">3 · 灵巧手抓取（Sharpa 22-DoF）</span>
+            <span id="handSummary" class="mono-dim">全张开 · 5%</span>
+          </div>
+          <div class="preset-row">
+            <button class="preset-btn" data-action="y" data-preset="open" type="button"><kbd>Y</kbd><span>张开</span></button>
+            <button class="preset-btn" data-action="7" data-preset="pinch" type="button"><kbd>7</kbd><span>二指捏</span></button>
+            <button class="preset-btn" data-action="8" data-preset="power" type="button"><kbd>8</kbd><span>五指握</span></button>
+            <button class="preset-btn" data-action="9" data-preset="hook" type="button"><kbd>9</kbd><span>勾握</span></button>
+            <button class="preset-btn" data-action="0" data-preset="poke" type="button"><kbd>0</kbd><span>食指按压</span></button>
+          </div>
+          <div class="curl-bar-row">
+            <button class="act-btn wide" data-action="z" type="button"><kbd>Z</kbd><span>放松 -</span></button>
+            <div class="meter" role="progressbar" aria-label="握紧度">
+              <div id="curlFill" class="meter-fill" style="width: 0%"></div>
+              <span id="curlLabel" class="meter-text">握紧 0%</span>
+            </div>
+            <button class="act-btn wide" data-action="x" type="button"><kbd>X</kbd><span>收紧 +</span></button>
+          </div>
+          <div class="finger-row" aria-label="五指本体负载状态">
+            <button class="finger-chip selected" data-finger="TH" type="button"><i class="led" id="led-TH"></i>拇指</button>
+            <button class="finger-chip" data-finger="FF" type="button"><i class="led" id="led-FF"></i>食指</button>
+            <button class="finger-chip" data-finger="MF" type="button"><i class="led" id="led-MF"></i>中指</button>
+            <button class="finger-chip" data-finger="RF" type="button"><i class="led" id="led-RF"></i>无名</button>
+            <button class="finger-chip" data-finger="LF" type="button"><i class="led" id="led-LF"></i>小指</button>
+          </div>
+          <div class="cerebellum-row" aria-label="GraspQP 22-DoF 纯手部小脑技能">
+            <button class="skill-btn grasp" data-action="space" type="button"><kbd>Space</kbd><span>GraspQP 抓稳</span></button>
+            <button class="skill-btn" data-action="v" type="button"><kbd>V</kbd><span>扶正手腕</span></button>
+            <button class="skill-btn" data-action="c" type="button"><kbd>C</kbd><span>柔顺放手</span></button>
+          </div>
+          <div class="cerebellum-bar">
+            <span id="cerebPill" class="cereb-pill">GraspQP 22-DoF · 待命（Warp-SDF + qpth）</span>
+          </div>
+        </section>
+
+        <!-- 4. Collapsible Single-Finger Fine Trim -->
+        <details class="card trim-card">
+          <summary>4 · 单指微调（当前：<span id="selFingerLabel">食指 FF</span> · 绿灯=碰物 / 黄灯=碰桌）</summary>
+          <div class="trim-row">
+            <button class="act-btn" data-action="f" type="button"><kbd>F</kbd><span>伸直 -</span></button>
+            <button class="act-btn" data-action="g" type="button"><kbd>G</kbd><span>弯曲 +</span></button>
+            <button class="act-btn" data-action="r" type="button"><kbd>R</kbd><span>左摆 -</span></button>
+            <button class="act-btn" data-action="t" type="button"><kbd>T</kbd><span>右摆 +</span></button>
+          </div>
+        </details>
+
+        <!-- Compact Status Footer -->
+        <section class="card footer-card">
+          <div id="metricLine" class="metric-line">准备就绪</div>
+          <div id="feedbackLine" class="feedback-line">提示：直接点击按钮或用英文输入法按键操控</div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="/static/app.js?v=v2unified"></script>
+</body>
+</html>

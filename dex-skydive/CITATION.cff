@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "DexSkydive: Bimanual Dexterous Manipulation for Unitree H2 and Dual Sharpa Wave"
+message: "If you use DexSkydive in your research or benchmark, please cite it using this metadata."
+type: software
+authors:
+  - alias: wxx7777
+repository-code: "https://github.com/wxx7777/dex-skydive"
+url: "https://github.com/wxx7777/dex-skydive"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-22"
+keywords:
+  - humanoid
+  - dexterous-manipulation
+  - bimanual-manipulation
+  - unitree-h2
+  - sharpa-wave
+  - graspqp
+  - isaac-lab
+  - mujoco
+  - rgbd
+  - embodied-ai
