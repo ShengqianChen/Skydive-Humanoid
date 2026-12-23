@@ -129,8 +129,31 @@ python scripts/operator_cli.py
 
 </details>
 
+## 双臂灵巧操作扩展：宇树 Unitree H2 + 双 Sharpa Wave（`dex-skydive/`）
+
+除宇树 G1 全身操控与真机部署外，仓库还集成了 **[`dex-skydive/`](dex-skydive/README_zh.md)** 子项目——面向 **宇树 Unitree H2（2×7-DoF 双臂）+ 双 Sharpa Wave（2×22-DoF 灵巧手，共 58 活动自由度）** 的双臂灵巧操作平台，在 **NVIDIA Isaac Lab 2.3 (RTX)** 与 **MuJoCo 3.5** 双物理引擎上提供完全一致的 3 路机载 RGB-D 感知与统一控制接口。
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="420" alt="宇树 H2 + 双 Sharpa Wave 在 NVIDIA Isaac Lab RTX 上完成三步双臂协作收纳。"></a>
+      <br><strong>宇树 H2 + 双 Sharpa · 双臂协作收纳</strong>
+      <br><a href="dex-skydive/README_zh.md">完整文档与高清视频 →</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="420" alt="DexSkydive 六路机载 RGB-D 实时控制台与 GraspQP 力封闭遥测。"></a>
+      <br><strong>3 路机载 RGB-D 控制台 · GraspQP 22-DoF</strong>
+      <br><a href="dex-skydive/examples/agent_client.py">Python Agent 示例 →</a>
+    </td>
+  </tr>
+</table>
+
+- **大脑与手部小脑解耦**：VLM / Agent 通过纯 NumPy **14-DoF 防自碰 QP-IK** 控制双臂空间对位（实时拦截双臂互碰与臂-躯干/头部碰撞）；按 `Space` 时手腕锁死，由机载 RGB-D 驱动开源 **ETH RSL GraspQP** 求解 22-DoF 力封闭抓取，并经真实物理触觉与掉物检测闭环验证。
+- **双引擎一套接口**：在 **Isaac Lab 2.3 RTX**（`:8766`）和 **MuJoCo 3.5**（`:8765`）上共享 `v2-unified` 键位、头部 Ego + 左右腕下掌心 3 路对齐 RGB-D 以及脱敏可回放轨迹。
+- **快速开始**：见 [`dex-skydive/README_zh.md`](dex-skydive/README_zh.md)（[English](dex-skydive/README.md)），支持本地 CPU 回归测试（`cd dex-skydive && pip install -e ".[dev]" && pytest`）与一键 RTX GPU 部署。
+
 ## 致谢与许可
 
-项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i 与 [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 灵巧手。
+项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i 与 [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 灵巧手。[`dex-skydive/`](dex-skydive/) 子项目另基于 [宇树 H2](https://github.com/unitreerobotics/unitree_ros)、[Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml)、[ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp) 与 [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab)。
 
-原创软件采用 [Apache 2.0](LICENSE) 许可。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。
+原创软件采用 [Apache 2.0](LICENSE) 许可，[`dex-skydive/`](dex-skydive/) 子项目采用 [MIT License](dex-skydive/LICENSE) 许可。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。

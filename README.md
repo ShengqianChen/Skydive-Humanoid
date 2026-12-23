@@ -128,8 +128,31 @@ Give the agent access to the running console and a goal such as the following.
 
 </details>
 
+## Bimanual Dexterous Manipulation: Unitree H2 + Dual Sharpa Wave (`dex-skydive/`)
+
+In addition to whole-body Unitree G1 manipulation, this repository includes **[`dex-skydive/`](dex-skydive/README.md)** — a 58-DoF bimanual dexterous manipulation platform for **Unitree H2 (2×7-DoF arms) + Dual Sharpa Wave (2×22-DoF hands)** running with identical controls and onboard 3× RGB-D sensing across **NVIDIA Isaac Lab 2.3 (RTX)** and **MuJoCo 3.5**.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="420" alt="Unitree H2 + Dual Sharpa Wave 3-step bimanual drawer organization in NVIDIA Isaac Lab RTX."></a>
+      <br><strong>Unitree H2 + Dual Sharpa · Bimanual Organizer</strong>
+      <br><a href="dex-skydive/README.md">Full docs &amp; HD demos →</a>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="420" alt="DexSkydive 6-stream onboard RGB-D cockpit with GraspQP force-closure telemetry."></a>
+      <br><strong>Onboard 3× RGB-D Cockpit · GraspQP 22-DoF</strong>
+      <br><a href="dex-skydive/examples/agent_client.py">Python Agent Client →</a>
+    </td>
+  </tr>
+</table>
+
+- **Brain / Hand Split**: The VLM / GUI agent steers the 2×7-DoF arms via a pure-NumPy **14-DoF collision-avoidance QP-IK** (arm↔arm & arm↔torso/head); pressing `Space` freezes the wrist and runs onboard RGB-D **ETH RSL GraspQP** to synthesize 22-DoF force-closure grasps with real tactile contact & drop verification.
+- **One Robot, Two Physics Engines**: Unified `v2-unified` keymap, 3× synchronized onboard RGB-D streams (`ego`, `left_wrist`, `right_wrist`), and sanitized replayable traces across **Isaac Lab 2.3 RTX** (`:8766`) and **MuJoCo 3.5** (`:8765`).
+- **Quickstart**: See [`dex-skydive/README.md`](dex-skydive/README.md) ([简体中文](dex-skydive/README_zh.md)) for local CPU tests (`cd dex-skydive && pip install -e ".[dev]" && pytest`) and one-command RTX GPU setup.
+
 ## Credits and licenses
 
-The console uses [MuJoCo](https://github.com/google-deepmind/mujoco), [Anchor 1](https://github.com/ArchonRobotics/anchor) by Archon Robotics, [Unitree G1](https://github.com/unitreerobotics/unitree_ros) (`unitree_sdk2py`), Intel RealSense D455/D435i, and [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) hands.
+The console uses [MuJoCo](https://github.com/google-deepmind/mujoco), [Anchor 1](https://github.com/ArchonRobotics/anchor) by Archon Robotics, [Unitree G1](https://github.com/unitreerobotics/unitree_ros) (`unitree_sdk2py`), Intel RealSense D455/D435i, and [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) hands. The [`dex-skydive/`](dex-skydive/) subproject additionally uses [Unitree H2](https://github.com/unitreerobotics/unitree_ros), [Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml), [ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp), and [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab).
 
-The original software is available under [Apache 2.0](LICENSE). The bundled Anchor 1 weights and model-specific metadata are subject to [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE) for **noncommercial use**. See [component credits and terms](NOTICE.md).
+The original software is available under [Apache 2.0](LICENSE); the [`dex-skydive/`](dex-skydive/) subproject is available under the [MIT License](dex-skydive/LICENSE). The bundled Anchor 1 weights and model-specific metadata are subject to [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE) for **noncommercial use**. See [component credits and terms](NOTICE.md).
