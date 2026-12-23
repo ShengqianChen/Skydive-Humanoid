@@ -49,9 +49,9 @@
   </tr>
   <tr>
     <td width="34%" align="center" valign="top">
-      <a href="#h2-demo"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="Unitree H2 + Dual Sharpa Wave 3-step bimanual drawer organization in NVIDIA Isaac Lab RTX."></a>
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="Unitree H2 + Dual Sharpa Wave 3-step bimanual drawer organization in NVIDIA Isaac Lab RTX."></a>
       <br><strong>Unitree H2 + Dual Sharpa · Bimanual</strong>
-      <br><a href="#h2-demo">Isaac Lab RTX 3-step organizer · 41s</a>
+      <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">Third-person bimanual run · 00:53</a>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="#h2-rgbd-cockpit"><img src="docs/media/h2-rgbd-6view.webp" width="320" alt="Unitree H2 6-stream onboard RGB-D cameras: head Ego + left & right palmar wrist views."></a>
@@ -201,7 +201,11 @@ Bimanual dexterous manipulation for **Unitree H2 + Dual Sharpa Wave (58-DoF)** u
 Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)**: left hand pulls open the drawer, right hand aligns and grasps the target cube via fixed-wrist RGB-D **GraspQP**, and left hand closes the drawer.
 
 <p align="center">
-  <img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" alt="Bimanual Drawer Organizer Demo" width="88%" />
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" alt="Bimanual Drawer Organizer Demo" width="88%" /></a>
+</p>
+
+<p align="center">
+  <sub><a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">Watch full third-person video · 1440×1080 · 00:53</a></sub>
 </p>
 
 <a id="h2-rgbd-cockpit"></a>

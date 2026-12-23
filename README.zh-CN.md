@@ -49,9 +49,9 @@
   </tr>
   <tr>
     <td width="34%" align="center" valign="top">
-      <a href="#h2-demo"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="宇树 Unitree H2 + 双 Sharpa Wave 在 NVIDIA Isaac Lab RTX 上完成三步双臂协作收纳。"></a>
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="宇树 Unitree H2 + 双 Sharpa Wave 在 NVIDIA Isaac Lab RTX 上完成三步双臂协作收纳。"></a>
       <br><strong>宇树 H2 + 双 Sharpa · 双臂收纳</strong>
-      <br><a href="#h2-demo">Isaac Lab RTX 三步协作 · 41s</a>
+      <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">完整第三人称视频 · 00:53</a>
     </td>
     <td width="33%" align="center" valign="top">
       <a href="#h2-rgbd-cockpit"><img src="docs/media/h2-rgbd-6view.webp" width="320" alt="宇树 Unitree H2 六路机载 RGB-D：头部 Ego 与左右腕下掌心同步深度图。"></a>
@@ -202,7 +202,11 @@ python examples/agent_client.py --url http://127.0.0.1:8766 --engine isaac
 **NVIDIA Isaac Lab 2.3 (RTX)** 上的完整三步双臂收纳任务：左手拉开抽屉 → 右手将目标块对准掌心后触发固定手腕 RGB-D **GraspQP** 力封闭抓放 → 左手推合抽屉。
 
 <p align="center">
-  <img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" alt="双臂协作收纳演示" width="88%" />
+  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" alt="双臂协作收纳演示" width="88%" /></a>
+</p>
+
+<p align="center">
+  <sub><a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">观看完整第三人称高清视频 · 1440×1080 · 00:53</a></sub>
 </p>
 
 <a id="h2-rgbd-cockpit"></a>

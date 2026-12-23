@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Skydive-Humanoid · Real-Robot &amp; MuJoCo Video Demos</title>
-  <meta name="description" content="Watch Skydive autonomously control a real Unitree G1 (using only ego RGB-D, onboard proprioception, and dexterous-hand tactile feedback) and MuJoCo simulations.">
+  <title>Skydive-Humanoid · Real-Robot &amp; Simulation Video Demos</title>
+  <meta name="description" content="Watch Skydive autonomously control a real Unitree G1 (ego RGB-D, proprioception, tactile feedback), MuJoCo G1 simulations, and Unitree H2 + Dual Sharpa Wave bimanual dexterous manipulation.">
   <meta name="theme-color" content="#091121">
   <link rel="icon" href="data:,">
   <style>
@@ -49,6 +49,7 @@
       <a href="#real" id="real-robot">Real Unitree G1 · 1×</a>
       <a href="#drawer" id="third-person">Sim Third person · 1×</a>
       <a href="#console" id="web-console">Sim Web console · 10×</a>
+      <a href="#h2-bimanual" id="h2-bimanual-tab">Unitree H2 + Sharpa · Third person</a>
     </nav>
     <video controls playsinline muted autoplay preload="metadata" aria-label="Skydive Unitree G1 demo"
            poster="media/real-robot.jpg" src="media/real-robot.mp4"></video>
@@ -78,9 +79,16 @@
         poster: 'media/console.jpg?v=2',
         caption: 'HD browser recording · Head RGB and depth · 01:04',
       },
+      'h2-bimanual': {
+        id: 'h2-bimanual-tab',
+        src: 'media/h2-bimanual.mp4',
+        poster: 'media/h2-bimanual.jpg',
+        caption: 'Unitree H2 + Dual Sharpa Wave · Third-person bimanual drawer organizer · 00:53',
+      },
     };
     function selectVideo() {
-      const key = location.hash === '#drawer' ? 'drawer' : location.hash === '#console' ? 'console' : 'real';
+      const hash = location.hash.slice(1);
+      const key = Object.prototype.hasOwnProperty.call(VIDEOS, hash) ? hash : 'real';
       const item = VIDEOS[key];
       Object.entries(VIDEOS).forEach(([k, v]) => {
         document.getElementById(v.id).setAttribute('aria-current', String(k === key));
