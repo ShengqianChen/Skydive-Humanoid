@@ -386,7 +386,7 @@ def test_isaac_grasp_contact_verification_and_drop_detection(monkeypatch, preset
     msg_ok = env.smart_grasp("right")
     assert env.holding["right"] is True
     assert env.slip_guard_active["right"] is True
-    assert "零特权 RGB-D 力封闭抓稳" in msg_ok
+    assert "RGB-D 力封闭抓稳" in msg_ok
 
     env.hand_contact_sensors["right"].data.net_forces_w._arr[:] = 0.0
     if preset_name != "hook":
@@ -478,3 +478,44 @@ def test_isaac_long_episode_trace_exceeds_400_without_truncation(monkeypatch):
         env_replay.execute_command(row["action"], row.get("value"), payload=row.get("payload"))
     assert env_replay.gear == "fast"
     assert env_replay.frame_mode == env.frame_mode
+
+
+def test_isaac_cross_engine_aliases_command_ok_and_frontend_keymap(monkeypatch):
+    from pathlib import Path
+
+    lab_mod = load_lab_env_module(monkeypatch)
+    env = make_fake_isaac_env(lab_mod)
+
+    # Shared aliases including MuJoCo's historical `graspqp_grasp` and `release`
+    st_rel = env.execute_command("release")
+    assert st_rel["command_ok"] is True
+    assert env.action_log[-1]["action"] == "c"
+
+    st_bad = env.execute_command("nonexistent_action")
+    assert st_bad["command_ok"] is False
+
+    st_bad_fg = env.execute_command("select_finger", payload={"finger": "NOPE"})
+    assert st_bad_fg["command_ok"] is False
+
+    html = (Path(__file__).resolve().parents[1] / "src/dex_skydive/isaac_lab/static/index.html").read_text(encoding="utf-8")
+    for k in ('"f"', '"g"', '"r"', '"t"'):
+        assert k in html
+    assert 'send("reset", "next")' not in html
+
+
+def test_atomic_grader_trace_writer_preserves_same_seed_episodes(tmp_path):
+    import json
+
+    from dex_skydive.action_spec import GraderTraceWriter
+
+    writer = GraderTraceWriter(tmp_path, prefix="grader_isaac")
+    p1 = writer.write({"mode_id": "standard", "seed": 0, "step_count": 1, "grader": {"success": False}}, new_episode=True)
+    p1_upd = writer.write({"mode_id": "standard", "seed": 0, "step_count": 2, "grader": {"success": True}}, new_episode=False)
+    p2 = writer.write({"mode_id": "standard", "seed": 0, "step_count": 0, "grader": {"success": False}}, new_episode=True)
+
+    assert p1 is not None and p2 is not None
+    assert p1 == p1_upd
+    assert p1 != p2
+    assert json.loads(p1.read_text(encoding="utf-8"))["step_count"] == 2
+    assert json.loads(p2.read_text(encoding="utf-8"))["step_count"] == 0
+    assert list(tmp_path.glob("*.tmp")) == []

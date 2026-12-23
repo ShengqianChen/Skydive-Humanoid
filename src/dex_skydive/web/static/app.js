@@ -110,10 +110,16 @@
   function formatMetrics(st) {
     const m = st.metrics || {};
     if (st.task_id === "stand_pin") {
-      return `倾角 ${m.tilt_deg}° | 距绿圈 ${m.dist_target_mm}mm | 稳定 ${m.hold_progress_s}/${m.hold_required_s}s | 步数 ${st.step_count}`;
+      const up = m.upright ? "竖立✓" : "未扶正";
+      const zone = m.in_zone ? "靶盘内✓" : "待入盘";
+      const rel = m.released ? "已松手✓" : "持握中";
+      return `${up} | ${zone} | ${rel} | 稳定 ${m.hold_progress_s}/${m.hold_required_s}s | 步数 ${st.step_count}`;
     }
     if (st.task_id === "pick_place") {
-      return `距目标 ${m.dist_target_mm}mm | 方块高度 ${m.cube_z_mm}mm | 稳定 ${m.hold_progress_s}/${m.hold_required_s}s | 步数 ${st.step_count}`;
+      const zone = m.in_zone ? "托盘内✓" : "待入盘";
+      const tbl = m.on_table ? "落桌✓" : "悬空";
+      const rel = m.released ? "已松手✓" : "持握中";
+      return `${zone} | ${tbl} | ${rel} | 稳定 ${m.hold_progress_s}/${m.hold_required_s}s | 步数 ${st.step_count}`;
     }
     return `t=${st.sim_time}s | 步数 ${st.step_count}`;
   }

@@ -185,7 +185,7 @@ class GraspQPSharpaHand:
         self.last_telemetry: dict[str, Any] = {
             "side": self.side,
             "solver": "GraspQP (ETH RSL Warp-SDF + qpth Force-Closure)",
-            "perception": "Onboard 3x RGB-D Point Cloud (Zero-Privilege)",
+            "perception": "Onboard 3x RGB-D Point Cloud",
             "dof": f"Sharpa Wave {self.side.upper()} 22-DoF (Fixed-Wrist)",
             "last_object": None,
             "last_e_fc": None,

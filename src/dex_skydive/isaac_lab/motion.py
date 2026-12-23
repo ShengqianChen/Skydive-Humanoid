@@ -1,4 +1,4 @@
-"""14-DoF Bimanual Collision-Avoidance QP-IK, Tactile Slip-Guard, and Zero-Privilege GraspQP Motion for Isaac Lab."""
+"""14-DoF Bimanual Collision-Avoidance QP-IK, Tactile Slip-Guard, and Onboard RGB-D GraspQP Motion for Isaac Lab."""
 from __future__ import annotations
 
 from typing import Any, Callable, Literal, Optional
@@ -384,7 +384,7 @@ def smart_grasp_single(
     env.curl[s] = 0.65
     env.grasp_status[s] = f"GraspQP RGB-D ✓ ({len(verified_fingers)}指验证·E_fc={res.e_fc:.2f})"
     return (
-        f"GraspQP {side_cn} 零特权 RGB-D 力封闭抓稳 ✓（{env.held_object[s]} · 触觉∩表面 {len(verified_fingers)}指 · "
+        f"GraspQP {side_cn} RGB-D 力封闭抓稳 ✓（{env.held_object[s]} · 触觉∩表面 {len(verified_fingers)}指 · "
         f"E_fc={res.e_fc:.2f} · 贴面 {res.e_dis_mm:.1f}mm · 穿模 {res.e_pen_mm:.1f}mm · "
         f"感知 {res.perception_ms:.0f}ms / 总计 {res.solve_ms:.0f}ms）"
     )

@@ -1,16 +1,13 @@
 """Task 1: Bimanual Unitree H2 + Dual Sharpa Stand Pin / Upright Bolt (竖立螺栓) with GraspQP 22-DoF."""
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import mujoco
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .base import BaseDexterousTask
-
-if TYPE_CHECKING:
-    from ..graspqp_hand import DualSharpaGraspQPCerebellum
 
 
 class StandPinTask(BaseDexterousTask):
@@ -103,23 +100,6 @@ class StandPinTask(BaseDexterousTask):
             self.model.geom("pin_top_cap").id,
         }
 
-    def register_graspqp_objects(self, dual_graspqp: DualSharpaGraspQPCerebellum) -> None:
-        import trimesh as tm
-
-        # Approximate the shaft and cap with a single cylinder in the pin frame.
-        b = tm.creation.box(extents=(0.036, 0.036, 0.018))
-        b.apply_translation([0.0, 0.0, -0.028])
-        s = tm.creation.cylinder(radius=0.0125, height=0.058, sections=28)
-        s.apply_translation([0.0, 0.0, 0.009])
-        bolt_mesh = tm.util.concatenate([b, s])
-        dual_graspqp.register_trimesh("pin_body", bolt_mesh)
-
-    def get_graspqp_objects_world(self) -> dict[str, tuple[np.ndarray, Rotation]]:
-        bid = self.model.body("pin_body").id
-        pos = self.data.xpos[bid].copy()
-        rot = Rotation.from_matrix(self.data.xmat[bid].reshape(3, 3).copy())
-        return {"pin_body": (pos, rot)}
-
     def _reset_task_objects(self, rng: np.random.Generator) -> None:
         jid = self.model.joint("pin_freejoint").id
         qadr = self.model.jnt_qposadr[jid]
@@ -151,12 +131,28 @@ class StandPinTask(BaseDexterousTask):
         if self.stable_seconds >= self.HOLD_REQUIRED_S:
             self.success = True
 
+        # Agent-visible metrics strictly exclude continuous ground-truth object geometry.
         return {
             "in_zone": bool(in_zone),
             "upright": bool(upright),
             "released": bool(released),
-            "tilt_deg": round(tilt_deg, 1),
-            "dist_target_mm": round(dist_target_mm, 1),
             "hold_progress_s": round(min(self.stable_seconds, self.HOLD_REQUIRED_S), 2),
             "hold_required_s": self.HOLD_REQUIRED_S,
+        }
+
+    def get_grader_state(self) -> dict[str, Any]:
+        """Server-only benchmark grader diagnostics (never exposed via `/api/state` or `/api/trace`)."""
+        bid = self.model.body("pin_body").id
+        pos = self.data.xpos[bid]
+        R = self.data.xmat[bid].reshape(3, 3)
+        tilt_deg = float(np.degrees(np.arccos(float(np.clip(R[2, 2], -1.0, 1.0)))))
+        dist_target_mm = float(np.linalg.norm(pos[:2] - self.TARGET_XY) * 1000.0)
+        metrics = self._evaluate_task(0.0)
+        return {
+            **metrics,
+            "objects_xyz_mm": {"pin_body": [round(float(v) * 1000.0, 1) for v in pos]},
+            "pin_z_mm": round(float(pos[2] * 1000.0), 1),
+            "tilt_deg": round(tilt_deg, 1),
+            "dist_target_mm": round(dist_target_mm, 1),
+            "success": bool(self.success),
         }

@@ -8,7 +8,11 @@ Guarantees that the exact same Skydive policy / key sequence has identical seman
 """
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
@@ -89,6 +93,15 @@ ROTATION_KEY_SPECS: dict[str, tuple[tuple[float, float, float], str]] = {
     "u": ((+1.0, 0.0, 0.0), "左滚 Roll+"),
     "o": ((-1.0, 0.0, 0.0), "右滚 Roll-"),
 }
+
+# Shared canonical action aliases across BOTH MuJoCo (:8765) and Isaac Lab (:8766)
+GRASP_ACTION_ALIASES: frozenset[str] = frozenset({"space", "smart_grasp", "grasp", "graspqp_grasp"})
+RELEASE_ACTION_ALIASES: frozenset[str] = frozenset({"c", "release", "soft_place", "place"})
+HOLD_ACTION_ALIASES: frozenset[str] = frozenset({"esc", "escape", "hold"})
+UNDO_ACTION_ALIASES: frozenset[str] = frozenset({"p", "undo"})
+UPRIGHT_ACTION_ALIASES: frozenset[str] = frozenset({"v", "align_upright", "upright"})
+BIMANUAL_NARROW_ALIASES: frozenset[str] = frozenset({"n", "bimanual_narrow", "narrow"})
+BIMANUAL_WIDEN_ALIASES: frozenset[str] = frozenset({"m", "bimanual_widen", "widen"})
 
 # Shared ergonomic workspace bounds over the Unitree H2 workbench (overlapping cleanly in center y in [-0.15, +0.15])
 UNIFIED_WORKSPACE_BOUNDS: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {
@@ -198,3 +211,53 @@ def parse_bimanual_delta_payload(
         pos_deltas[side] = parse_vec3_finite(payload.get(side), field=side, max_abs=0.50)
         rot_deltas_deg[side] = parse_vec3_finite(payload.get(f"{side}_rot_deg"), field=f"{side}_rot_deg", max_abs=180.0)
     return pos_deltas, rot_deltas_deg
+
+
+def atomic_write_json(path: Path, data: Any) -> None:
+    """Atomically write UTF-8 JSON via a sibling temporary file + os.replace()."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+class GraderTraceWriter:
+    """Server-only atomic benchmark trace writer with unique per-episode filenames.
+
+    Guarantees that re-running the same seed in a new episode never overwrites an earlier log,
+    and writes atomically via temp-file rename so interrupted runs never leave truncated JSON.
+    """
+
+    def __init__(self, log_dir: str | Path | None, prefix: str = "grader") -> None:
+        self.log_dir = Path(log_dir) if log_dir else None
+        self.prefix = prefix
+        self._run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self._episode_idx = 0
+        self._current_path: Path | None = None
+        if self.log_dir is not None:
+            self.log_dir.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def current_path(self) -> Path | None:
+        return self._current_path
+
+    def start_episode(self, task_or_mode: str, seed: int) -> Path | None:
+        if self.log_dir is None:
+            return None
+        self._episode_idx += 1
+        safe_tag = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in str(task_or_mode))
+        self._current_path = self.log_dir / (
+            f"{self.prefix}_{self._run_stamp}_ep{self._episode_idx:03d}_{safe_tag}_seed{int(seed)}.json"
+        )
+        return self._current_path
+
+    def write(self, gt_trace: dict[str, Any], *, new_episode: bool = False) -> Path | None:
+        if self.log_dir is None:
+            return None
+        tag = str(gt_trace.get("mode_id") or gt_trace.get("task_id") or "episode")
+        seed = int(gt_trace.get("seed", 0))
+        if new_episode or self._current_path is None:
+            self.start_episode(tag, seed)
+        assert self._current_path is not None
+        atomic_write_json(self._current_path, gt_trace)
+        return self._current_path

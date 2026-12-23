@@ -177,3 +177,20 @@ def test_dex_isaac_root_env_overrides_all_default_paths(monkeypatch):
     finally:
         monkeypatch.delenv("DEX_ISAAC_ROOT", raising=False)
         importlib.reload(robot_mod)
+
+
+def test_agent_client_example_requires_no_extra_http_dependency():
+    import ast
+    from pathlib import Path
+
+    example_path = Path(__file__).resolve().parents[1] / "examples" / "agent_client.py"
+    tree = ast.parse(example_path.read_text(encoding="utf-8"))
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module.split(".")[0])
+    assert "httpx" not in imported
+    assert "requests" not in imported
+    assert "urllib" in imported

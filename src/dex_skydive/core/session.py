@@ -15,9 +15,10 @@ from typing import Any
 
 import numpy as np
 
+from ..action_spec import GraderTraceWriter, validate_seed
 from ..depth_vis import encode_depth_png16, encode_rgb_jpeg
 from ..envs.base import BaseDexterousTask
-from ..envs.registry import DEFAULT_TASK_ID, create_task, list_tasks
+from ..envs.registry import DEFAULT_TASK_ID, TASKS, create_task, list_tasks
 from ..robot import ONBOARD_CAMERAS
 
 CAM_NAMES = ("rgbd",) + tuple(c for base in ONBOARD_CAMERAS for c in (base, f"{base}_depth"))
@@ -46,11 +47,16 @@ class SimSession:
         render_height: int = 360,
         target_fps: float = 15.0,
         live_physics: bool = True,
+        grader_log_dir: str | None = None,
     ) -> None:
+        if task_id not in TASKS:
+            raise ValueError(f"Unknown task '{task_id}'. Available: {list(TASKS)}")
+        valid_seed, _ = validate_seed(seed)
         self.render_width = int(render_width)
         self.render_height = int(render_height)
         self.target_fps = max(2.0, float(target_fps))
         self.live_physics = bool(live_physics)
+        self._grader_writer = GraderTraceWriter(grader_log_dir or None, prefix="grader_mujoco")
 
         self._cmd_q: queue.Queue[tuple[str, dict[str, Any], Future[Any], threading.Event]] = queue.Queue()
         self._stop_event = threading.Event()
@@ -67,7 +73,7 @@ class SimSession:
         self._state_cond = threading.Condition(self._lock)
 
         self._initial_task_id = task_id
-        self._initial_seed = int(seed)
+        self._initial_seed = valid_seed
 
         self._thread = threading.Thread(target=self._worker_loop, name="dex-skydive-sim", daemon=True)
         self._thread.start()
@@ -123,6 +129,7 @@ class SimSession:
                 render_height=self.render_height,
             )
             self._publish(env)
+            self._grader_writer.write(env.export_grader_trace(), new_episode=True)
         except BaseException as exc:
             self._init_error = exc
             self._ready_event.set()
@@ -166,6 +173,7 @@ class SimSession:
                         last_qpos = env.data.qpos.copy()
                         last_stable = env.stable_seconds
                         res = self._publish(env, render=True)
+                        self._grader_writer.write(env.export_grader_trace(), new_episode=False)
                     elif kind == "reset":
                         task_id = args.get("task_id") or env.task_id
                         seed = args.get("seed", env.seed)
@@ -181,18 +189,9 @@ class SimSession:
                         last_qpos = env.data.qpos.copy()
                         last_stable = env.stable_seconds
                         res = self._publish(env, render=True)
+                        self._grader_writer.write(env.export_grader_trace(), new_episode=True)
                     elif kind == "trace":
-                        res = {
-                            "engine": "mujoco",
-                            "task_id": env.task_id,
-                            "task_title": env.task_title,
-                            "seed": env.seed,
-                            "success": env.success,
-                            "sim_time": round(env.sim_time, 3),
-                            "step_count": env.step_count,
-                            "state": env.state(),
-                            "action_log": list(env.action_log),
-                        }
+                        res = env.export_trace(include_grader=False)
                     else:
                         raise ValueError(f"Unknown internal command: {kind}")
                     if not cancelled.is_set():
@@ -224,9 +223,12 @@ class SimSession:
     def reset(self, task_id: str | None = None, seed: int | None = None) -> dict[str, Any]:
         args: dict[str, Any] = {}
         if task_id is not None:
+            if task_id not in TASKS:
+                raise ValueError(f"Unknown task '{task_id}'. Available: {list(TASKS)}")
             args["task_id"] = task_id
         if seed is not None:
-            args["seed"] = int(seed)
+            valid_seed, _ = validate_seed(seed)
+            args["seed"] = valid_seed
         return self._call("reset", args)
 
     def export_trace(self) -> dict[str, Any]:

@@ -307,29 +307,46 @@ class SharpaCerebellum:
             r_goal[s] = Rotation.from_euler("xyz", goal_rpy, degrees=True)
             drot[s] = (r_goal[s] * r_now[s].inv()).as_rotvec()
 
+        any_guarded = False
         for k in range(1, 17):
             a = k / 16.0
             if len(sides) == 1:
                 s = sides[0]
                 r_i = Rotation.from_rotvec(drot[s] * a) * r_now[s]
                 q_i, _, _ = ctrl.solve_arm_ik(s, p_now[s], r_i, iters=30)
+                if ctrl.last_ik_status.get("collision_guarded"):
+                    any_guarded = True
                 ctrl.arm_target_q[s] = q_i
             else:
                 g_rot = {s: Rotation.from_rotvec(drot[s] * a) * r_now[s] for s in SIDES}
-                qs, _, _, _ = ctrl.solve_bimanual_ik(p_now, g_rot, active_sides=SIDES, iters=25)
+                qs, _, _, ik_st = ctrl.solve_bimanual_ik(p_now, g_rot, active_sides=SIDES, iters=25)
+                if ik_st.get("collision_guarded"):
+                    any_guarded = True
                 for s in SIDES:
                     ctrl.arm_target_q[s] = qs[s]
             ctrl.write_all_ctrl()
             self.env._step_raw_physics(1)
 
+        clamped = False
         for s in sides:
-            ctrl.target_pos[s] = p_now[s]
-            ctrl.target_rot[s] = r_goal[s]
+            p_end = self.env.data.site_xpos[ctrl.site_ids[s]].copy()
+            r_end = Rotation.from_matrix(self.env.data.site_xmat[ctrl.site_ids[s]].reshape(3, 3).copy())
+            pos_err = float(np.linalg.norm(p_now[s] - p_end))
+            rot_err = float(np.linalg.norm((r_goal[s] * r_end.inv()).as_rotvec()))
+            if any_guarded or pos_err > 0.012 or rot_err > 0.14:
+                clamped = True
+                ctrl.target_pos[s] = p_end
+                ctrl.target_rot[s] = r_end
+            else:
+                ctrl.target_pos[s] = p_now[s]
+                ctrl.target_rot[s] = r_goal[s]
+
+        suffix = "（QP-IK 防自碰已限位）" if (clamped and any_guarded) else ("（已达关节限位）" if clamped else "")
         if len(sides) == 2:
-            return "[双臂协同] 左右手腕已平稳扶正"
+            return f"[双臂协同] 左右手腕已平稳扶正{suffix}"
         s0 = sides[0]
         side_cn = "左手" if s0 == "left" else "右手"
-        return f"[{side_cn}] 手腕已平稳{'扶正' if self.slip_guard_active[s0] else '回正'}"
+        return f"[{side_cn}] 手腕已平稳{'扶正' if self.slip_guard_active[s0] else '回正'}{suffix}"
 
     def snapshot(self) -> dict[str, Any]:
         return {

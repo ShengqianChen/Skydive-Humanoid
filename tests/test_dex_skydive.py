@@ -20,7 +20,7 @@ def test_task_registry_contains_first_release_tasks():
 @pytest.fixture
 def h2_assets():
     if not (Path(DEFAULT_H2_DESC_DIR) / "H2.urdf").is_file() or not Path(DEFAULT_SHARPA_WAVE01_DIR).is_dir():
-        pytest.skip("Full simulation requires H2 and wave_01 assets under /data/isaac/assets")
+        pytest.skip(f"Full simulation requires H2 ({DEFAULT_H2_DESC_DIR}) and wave_01 ({DEFAULT_SHARPA_WAVE01_DIR}) assets")
 
 
 @pytest.mark.parametrize("task_id", ["stand_pin", "pick_place"])

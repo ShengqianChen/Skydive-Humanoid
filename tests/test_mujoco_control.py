@@ -383,3 +383,119 @@ def test_mujoco_long_episode_trace_not_truncated_and_replays_exact(task):
     for row in saved_log[1:]:
         task.apply_command(row["action"], row.get("payload") or {})
     assert task.controller.gear == "3"
+
+
+def test_mujoco_state_and_trace_hide_gt_geometry_and_persist_server_grader_logs(monkeypatch, task, tmp_path):
+    import json
+
+    st = task.state()
+    assert "dist_target_mm" not in st["metrics"]
+    assert "cube_z_mm" not in st["metrics"]
+    assert "tilt_deg" not in st["metrics"]
+    assert "objects_xyz_mm" not in st
+    assert "grader" not in task.export_trace()
+
+    gt = task.get_grader_state()
+    assert "objects_xyz_mm" in gt and "dist_target_mm" in gt and "cube_z_mm" in gt
+    assert "objects_xyz_mm" in task.export_grader_trace()["grader"]
+
+    task.render_views = lambda: {"rgbd": b"\xff\xd8stub"}
+    monkeypatch.setattr(session, "create_task", lambda **kw: task)
+    with TestClient(create_app(task_id=task.task_id, live_physics=False, grader_log_dir=str(tmp_path))) as client:
+        assert client.post("/api/action", json={"action": "w"}).status_code == 200
+        tr = client.get("/api/trace").json()
+        assert "grader" not in tr
+        assert "dist_target_mm" not in tr["state"]["metrics"]
+        assert "objects_xyz_mm" not in json.dumps(tr)
+
+        # Resetting same seed starts a new episode log instead of overwriting the first one
+        assert client.post("/api/reset", json={"task_id": task.task_id, "seed": 0}).status_code == 200
+
+    files = sorted(tmp_path.glob("grader_mujoco_*.json"))
+    assert len(files) == 2
+    assert json.loads(files[0].read_text(encoding="utf-8"))["step_count"] == 1
+    assert "objects_xyz_mm" in json.loads(files[0].read_text(encoding="utf-8"))["grader"]
+    assert json.loads(files[1].read_text(encoding="utf-8"))["step_count"] == 0
+
+
+def test_mujoco_full_history_not_evicted_by_non_motion_or_invalid_commands_and_release_alias(task):
+    task.reset(seed=0)
+    for i in range(30):
+        task.history.append({"marker": i})
+    step_before = task.step_count
+
+    for act, pay, expected_ok in (
+        ("1", None, True),
+        ("[", None, True),
+        ("tab", None, True),
+        ("bad_cmd", None, False),
+        ("select_finger", {"finger": "ZZ"}, False),
+        ("bimanual_delta", {"right": [None, 0, 0]}, False),
+    ):
+        st = task.apply_command(act, pay)
+        assert st["command_ok"] is expected_ok
+        assert len(task.history) == 30
+        assert task.history[0]["marker"] == 0
+        assert task.step_count == step_before
+
+    # Cross-simulator alias parity: "release" works and logs canonical "c" with control_mode
+    st_rel = task.apply_command("release")
+    assert st_rel["command_ok"] is True
+    assert "松手" in st_rel["last_message"]
+    assert task.action_log[-1]["action"] == "c"
+    assert "control_mode" in task.action_log[-1]
+    assert task.action_log[0]["seed"] == 0
+    assert task.action_log[0]["control_mode"] == "right"
+
+
+def test_mujoco_http_error_codes_and_bool_seed_rejected(monkeypatch):
+    import concurrent.futures
+
+    from dex_skydive.web import server as mj_srv
+
+    class FakeSim:
+        def __init__(self, *a, **kw):
+            pass
+
+        def close(self):
+            pass
+
+        def action(self, action, payload=None):
+            raise concurrent.futures.TimeoutError("busy")
+
+        def get_frame(self, cam):
+            raise KeyError(cam)
+
+        def export_trace(self):
+            raise concurrent.futures.TimeoutError("busy")
+
+        def reset(self, task_id=None, seed=None):
+            return {"seed": seed}
+
+    monkeypatch.setattr(mj_srv, "SimSession", FakeSim)
+    with TestClient(mj_srv.create_app(), raise_server_exceptions=False) as client:
+        assert client.post("/api/action", json={"action": "w"}).status_code == 504
+        assert client.get("/api/trace").status_code == 504
+        assert client.get("/api/frame/rgbd").status_code == 503
+        # Boolean seed must be rejected (HTTP 422), never silently coerced to 1
+        assert client.post("/api/reset", json={"seed": True}).status_code == 422
+
+
+def test_mujoco_align_upright_syncs_fk_when_clamped_or_guarded(monkeypatch, task):
+    from scipy.spatial.transform import Rotation
+
+    ctrl = task.controller
+    task.initial_grasp_rpy_deg = (0.0, 85.0, 0.0)
+    r_before = ctrl.target_rot["right"]
+
+    def _blocked_ik(side, p, r, iters=30):
+        ctrl.last_ik_status["collision_guarded"] = True
+        return ctrl.arm_target_q[side].copy(), 0.0, 0.5
+
+    monkeypatch.setattr(ctrl, "solve_arm_ik", _blocked_ik)
+    msg = task.cerebellum.align_upright("right")
+    assert "防自碰已限位" in msg
+    r_goal = Rotation.from_euler("xyz", task.initial_grasp_rpy_deg, degrees=True)
+    # Target rotation must stay synced to actual FK (not overwritten with unreachable 85° goal!)
+    assert float(np.linalg.norm((ctrl.target_rot["right"] * r_before.inv()).as_rotvec())) < 0.05
+    assert float(np.linalg.norm((ctrl.target_rot["right"] * r_goal.inv()).as_rotvec())) > 0.30

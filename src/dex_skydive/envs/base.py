@@ -6,14 +6,29 @@ from __future__ import annotations
 
 from collections import deque
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 import mujoco
 import numpy as np
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-from ..action_spec import ACTION_SPEC_VERSION, build_skydive_prompt, validate_seed
+from ..action_spec import (
+    ACTION_SPEC_VERSION,
+    BIMANUAL_NARROW_ALIASES,
+    BIMANUAL_WIDEN_ALIASES,
+    GRASP_ACTION_ALIASES,
+    HOLD_ACTION_ALIASES,
+    RELEASE_ACTION_ALIASES,
+    ROTATION_KEY_SPECS,
+    TRANSLATION_KEY_SPECS,
+    UNDO_ACTION_ALIASES,
+    UPRIGHT_ACTION_ALIASES,
+    build_skydive_prompt,
+    parse_bimanual_delta_payload,
+    resolve_preset_name,
+    validate_seed,
+)
 from ..core.cerebellum import SharpaCerebellum
 from ..core.controller import (
     FINGER_ORDER,
@@ -26,9 +41,6 @@ from ..rgbd_perception import DepthCameraObservation
 from ..robot import ARM_REST_Q, DEPTH_RANGE_M, EGO_CAM_EYE_W, EGO_CAM_TARGET_W, SIDES
 from .h2_builder import build_h2_dual_sharpa_mjcf
 from .textures import ensure_scene_textures
-
-if TYPE_CHECKING:
-    from ..graspqp_hand import DualSharpaGraspQPCerebellum
 
 
 def _ego_cam_xyaxes() -> str:
@@ -142,7 +154,8 @@ class BaseDexterousTask:
     settle_control_steps: int = 4
 
     def __init__(self, seed: int = 0, render_width: int = 560, render_height: int = 420) -> None:
-        self.seed = int(seed)
+        valid_seed, _ = validate_seed(seed)
+        self.seed = valid_seed
         self.render_width = int(render_width)
         self.render_height = int(render_height)
 
@@ -174,6 +187,7 @@ class BaseDexterousTask:
         self.sim_time = 0.0
         self.success = False
         self.stable_seconds = 0.0
+        self.last_command_ok = True
         self.last_message = "Unitree H2 + 双臂 Sharpa 22-DoF (GraspQP) 已就绪"
         self.action_log: list[dict[str, Any]] = []
 
@@ -191,11 +205,31 @@ class BaseDexterousTask:
     def _evaluate_task(self, dt: float) -> dict[str, Any]:
         raise NotImplementedError
 
-    def register_graspqp_objects(self, dual_graspqp: DualSharpaGraspQPCerebellum) -> None:
-        raise NotImplementedError
+    def get_grader_state(self) -> dict[str, Any]:
+        """Server-only benchmark grader diagnostics (override in concrete tasks)."""
+        return {**self._evaluate_task(0.0), "success": bool(self.success)}
 
-    def get_graspqp_objects_world(self) -> dict[str, tuple[np.ndarray, Rotation]]:
-        raise NotImplementedError
+    def export_trace(self, include_grader: bool = False) -> dict[str, Any]:
+        """Export replayable episode trace; omit privileged grader diagnostics by default."""
+        out: dict[str, Any] = {
+            "engine": "mujoco",
+            "action_spec_version": ACTION_SPEC_VERSION,
+            "task_id": self.task_id,
+            "task_title": self.task_title,
+            "seed": self.seed,
+            "success": bool(self.success),
+            "sim_time": round(self.sim_time, 3),
+            "step_count": self.step_count,
+            "state": self.state(),
+            "action_log": list(self.action_log),
+        }
+        if include_grader:
+            out["grader"] = self.get_grader_state()
+        return out
+
+    def export_grader_trace(self) -> dict[str, Any]:
+        """Server-side benchmark trace including grader ground-truth diagnostics."""
+        return self.export_trace(include_grader=True)
 
     def _build_model(self) -> mujoco.MjModel:
         h2_xml = build_h2_dual_sharpa_mjcf(force=False)
@@ -304,9 +338,30 @@ class BaseDexterousTask:
         self.sim_time = 0.0
         self.success = False
         self.stable_seconds = 0.0
+        self.last_command_ok = True
         self.last_message = f"Unitree H2 + 双臂 Sharpa 场景已重置 (seed={self.seed})"
         self.action_log.clear()
-        self.action_log.append({"step": 0, "t": 0.0, "action": "reset", "message": self.last_message})
+        self.action_log.append({
+            "step": 0,
+            "t": 0.0,
+            "action": "reset",
+            "task_id": self.task_id,
+            "seed": self.seed,
+            "payload": {
+                "task_id": self.task_id,
+                "seed": self.seed,
+                "gear": self.controller.gear,
+                "frame_mode": "tool" if self.controller.local_frame else "world",
+                "selected_finger": self.controller.selected_finger,
+                "control_mode": self.controller.control_mode,
+                "active_side": self.controller.active_side,
+            },
+            "control_mode": self.controller.control_mode,
+            "side": self.controller.active_side,
+            "gear": self.controller.gear,
+            "local_frame": self.controller.local_frame,
+            "message": self.last_message,
+        })
         return self.state()
 
     def _save_snapshot(self) -> None:
@@ -349,52 +404,88 @@ class BaseDexterousTask:
         self.last_message = "已保持双臂当前姿态 (Hold)"
         return self.state()
 
+    def _record_action(self, canonical_action: str, raw_action: str, payload: dict[str, Any] | None, msg: str) -> None:
+        self.action_log.append({
+            "step": self.step_count,
+            "t": round(self.sim_time, 3),
+            "action": canonical_action,
+            "raw_action": raw_action,
+            "payload": dict(payload or {}),
+            "control_mode": self.controller.control_mode,
+            "side": self.controller.active_side,
+            "gear": self.controller.gear,
+            "local_frame": self.controller.local_frame,
+            "message": msg,
+        })
+
+    def _is_recognized_motion_action(self, act: str, payload: dict[str, Any]) -> bool:
+        if act in (
+            GRASP_ACTION_ALIASES
+            | RELEASE_ACTION_ALIASES
+            | UPRIGHT_ACTION_ALIASES
+            | BIMANUAL_NARROW_ALIASES
+            | BIMANUAL_WIDEN_ALIASES
+            | {"bimanual_delta", "z", "loosen", "x", "tighten", "f", "g", "r", "t"}
+        ):
+            return True
+        if act in TRANSLATION_KEY_SPECS or act in ROTATION_KEY_SPECS:
+            return True
+        raw_preset = str(payload.get("preset", "")) if act == "preset" else act
+        return resolve_preset_name(raw_preset) is not None
+
     def apply_command(self, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         act = "space" if action == " " else action.strip().lower()
-        if act in ("esc", "escape", "hold"):
+        pay = payload if isinstance(payload, dict) else {}
+        self.last_command_ok = True
+
+        if act in HOLD_ACTION_ALIASES:
             st = self.hold()
-            self.action_log.append({
-                "step": self.step_count,
-                "t": round(self.sim_time, 3),
-                "action": "hold",
-                "raw_action": action,
-                "payload": dict(payload or {}),
-                "control_mode": self.controller.control_mode,
-                "side": self.controller.active_side,
-                "gear": self.controller.gear,
-                "local_frame": self.controller.local_frame,
-                "message": self.last_message,
-            })
+            self._record_action("esc", action, pay, self.last_message)
             return st
-        if act in ("p", "undo"):
+        if act in UNDO_ACTION_ALIASES:
             st = self.undo()
-            self.action_log.append({
-                "step": self.step_count,
-                "t": round(self.sim_time, 3),
-                "action": "undo",
-                "raw_action": action,
-                "payload": dict(payload or {}),
-                "control_mode": self.controller.control_mode,
-                "side": self.controller.active_side,
-                "gear": self.controller.gear,
-                "local_frame": self.controller.local_frame,
-                "message": self.last_message,
-            })
+            self._record_action("p", action, pay, self.last_message)
             return st
+
+        # Handle zero-motion control switches BEFORE touching undo history or step_count.
+        setting_res = self.controller._apply_mode_or_setting(act, pay)
+        if setting_res is not None:
+            msg, _ = setting_res
+            self.last_message = msg
+            if msg.startswith(("参数无效", "未知")):
+                self.last_command_ok = False
+                return self.state()
+            self._record_action(act, action, pay, msg)
+            return self.state()
+
+        # Validate command & payload BEFORE saving undo snapshot so history is never evicted/shrunk on errors.
+        if not self._is_recognized_motion_action(act, pay):
+            self.last_command_ok = False
+            self.last_message = f"未知动作：{action}"
+            return self.state()
+
+        if act == "bimanual_delta":
+            try:
+                parse_bimanual_delta_payload(pay)
+            except ValueError as exc:
+                self.last_command_ok = False
+                self.last_message = f"参数无效：{exc}"
+                return self.state()
 
         self._save_snapshot()
         self.step_count += 1
-        if act in ("space", "smart_grasp", "grasp", "graspqp_grasp"):
-            act = "graspqp_grasp"
+        canonical_act = act
+        if act in GRASP_ACTION_ALIASES:
+            canonical_act = "space"
             msg = self.cerebellum.smart_grasp()
-        elif act in ("c", "soft_place", "place"):
-            act = "soft_place"
+        elif act in RELEASE_ACTION_ALIASES:
+            canonical_act = "c"
             msg = self.cerebellum.soft_place()
-        elif act in ("v", "align_upright", "upright"):
-            act = "align_upright"
+        elif act in UPRIGHT_ACTION_ALIASES:
+            canonical_act = "v"
             msg = self.cerebellum.align_upright()
         else:
-            msg, needs_motion = self.controller.apply_action(act, payload)
+            msg, needs_motion = self.controller.apply_action(act, pay)
             if needs_motion:
                 if act in MANUAL_HAND_ACTIONS:
                     for sd in self.controller.active_sides():
@@ -405,23 +496,13 @@ class BaseDexterousTask:
                 self.advance(steps=self.motion_control_steps + self.settle_control_steps)
             else:
                 self.history.pop()
-                if msg.startswith(("参数无效", "未知动作")):
-                    self.step_count -= 1
-                    self.last_message = msg
-                    return self.state()
+                self.step_count -= 1
+                self.last_command_ok = False
+                self.last_message = msg
+                return self.state()
 
         self.last_message = msg
-        self.action_log.append({
-            "step": self.step_count,
-            "t": round(self.sim_time, 3),
-            "action": act,
-            "raw_action": action,
-            "payload": dict(payload or {}),
-            "side": self.controller.active_side,
-            "gear": self.controller.gear,
-            "local_frame": self.controller.local_frame,
-            "message": msg,
-        })
+        self._record_action(canonical_act, action, pay, msg)
         return self.state()
 
     def advance(self, steps: int = 1) -> None:
@@ -630,6 +711,7 @@ class BaseDexterousTask:
             "step_count": self.step_count,
             "sim_time": round(self.sim_time, 2),
             "success": bool(self.success),
+            "command_ok": bool(getattr(self, "last_command_ok", True)),
             "undo_depth": len(self.history),
             "last_message": self.last_message,
             # Unified cross-simulator top-level telemetry fields (parity with Isaac Lab 8766)

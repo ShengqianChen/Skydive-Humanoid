@@ -165,7 +165,7 @@ See [`examples/agent_client.py`](examples/agent_client.py) for a complete runnab
 | GraspQP RGB-D solve latency & surface penetration | `~1.3–1.6 s` · `0.0–0.5 mm` penetration |
 | Isaac Lab `standard` 3-step bimanual organizer | `2 / 2` seeds (`seed=0, 1`) `SUCCESS = True` |
 | MuJoCo `pick_place` bimanual grasp & 1.0s tray hold | `3 / 3` seeds (`seed=0, 1, 2`) `SUCCESS = True` |
-| Automated regression suite (`pytest`) | `46 / 46` passed on 4090 GPU · `42` CPU CI tests across Python `3.11–3.13` |
+| Automated regression suite (`pytest`) | `53 / 53` passed on 4090 GPU · `49` CPU CI tests across Python `3.11–3.13` |
 
 </details>
 

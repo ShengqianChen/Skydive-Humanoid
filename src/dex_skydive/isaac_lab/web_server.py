@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from dex_skydive.action_spec import GraderTraceWriter
 from dex_skydive.depth_vis import encode_depth_png16, encode_rgb_jpeg
 from dex_skydive.robot import DEPTH_RANGE_M, ONBOARD_CAMERAS
 
@@ -340,18 +341,15 @@ def main() -> int:
         }
     )
 
-    grader_log_dir = Path(args.grader_log_dir) if args.grader_log_dir else None
-    if grader_log_dir is not None:
-        grader_log_dir.mkdir(parents=True, exist_ok=True)
+    grader_writer = GraderTraceWriter(args.grader_log_dir or None, prefix="grader_isaac")
 
-    def _persist_grader_trace() -> None:
-        if grader_log_dir is None:
-            return
-        gt_trace = env.export_grader_trace()
-        out_path = grader_log_dir / f"grader_{gt_trace['mode_id']}_seed{gt_trace['seed']}.json"
-        out_path.write_text(json.dumps(gt_trace, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    def _publish_bundle(state: dict[str, Any], quality: int = 82, settle_renders: int = 2) -> None:
+    def _publish_bundle(
+        state: dict[str, Any],
+        quality: int = 82,
+        settle_renders: int = 2,
+        persist_grader: bool = False,
+        new_episode: bool = False,
+    ) -> None:
         bundle = env.render_rgbd_bundle(quality=quality, settle_renders=settle_renders)
         bridge.publish(
             state,
@@ -362,10 +360,11 @@ def main() -> int:
             depths_m=bundle["depths_m"],
             trace=env.export_trace(include_grader=False),
         )
-        _persist_grader_trace()
+        if persist_grader:
+            grader_writer.write(env.export_grader_trace(), new_episode=new_episode)
 
     # Warm up RTX shaders & temporal denoiser so first RGB-D frame is razor-sharp immediately
-    _publish_bundle(env.get_state(), quality=84, settle_renders=6)
+    _publish_bundle(env.get_state(), quality=84, settle_renders=6, persist_grader=True, new_episode=True)
 
     import uvicorn
 
@@ -379,7 +378,8 @@ def main() -> int:
     print(f"[h2-dual-sharpa-rtx] Cockpit READY on http://{args.host}:{args.port}", flush=True)
 
     def stream_mid_frame() -> None:
-        _publish_bundle(env.get_state(), quality=78, settle_renders=1)
+        # Never block mid-animation substeps on synchronous disk persistence.
+        _publish_bundle(env.get_state(), quality=78, settle_renders=1, persist_grader=False)
 
     try:
         while simulation_app.is_running() and not bridge.stop_event.is_set():
@@ -400,9 +400,17 @@ def main() -> int:
                     payload=cmd.get("payload"),
                     on_frame=stream_mid_frame,
                 )
+                act_norm = "space" if cmd["action"] == " " else str(cmd["action"]).strip().lower()
+                is_new_ep = act_norm in ("reset", "shift+r", "mode") and bool(state.get("command_ok", True))
                 # Non-motion commands (gear / frame / side switch) skip RTX render and re-composite in <8ms!
                 settle = 2 if env.last_cmd_moved else 0
-                _publish_bundle(state, quality=82, settle_renders=settle)
+                _publish_bundle(
+                    state,
+                    quality=82,
+                    settle_renders=settle,
+                    persist_grader=True,
+                    new_episode=is_new_ep,
+                )
                 cmd["result"] = bridge.get_state()
             except Exception as exc:
                 print(f"[h2-sharpa-rtx] Command error: {exc}", flush=True)

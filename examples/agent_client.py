@@ -1,4 +1,7 @@
-"""Minimal Python HTTP agent example for DexSkydive (works on both MuJoCo :8765 and Isaac Lab :8766).
+"""Minimal zero-extra-dependency Python HTTP agent example for DexSkydive.
+
+Works out of the box after `pip install -e .` (uses only stdlib `urllib` + `numpy` + `Pillow`),
+against BOTH MuJoCo (:8765) and NVIDIA Isaac Lab RTX (:8766).
 
 Usage:
     # Against MuJoCo cockpit (:8765)
@@ -10,10 +13,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
+import urllib.request
 from io import BytesIO
 from typing import Any
 
-import httpx
 import numpy as np
 from PIL import Image
 
@@ -24,30 +28,32 @@ class DexSkydiveClient:
     def __init__(self, base_url: str, engine: str = "isaac", timeout: float = 15.0) -> None:
         self.base_url = base_url.rstrip("/")
         self.engine = engine
-        self._client = httpx.Client(base_url=self.base_url, timeout=timeout)
+        self.timeout = float(timeout)
 
     def close(self) -> None:
-        self._client.close()
+        return None
+
+    def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> bytes:
+        url = f"{self.base_url}{path}"
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        headers = {"Content-Type": "application/json"} if data is not None else {}
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return resp.read()
 
     def get_state(self) -> dict[str, Any]:
-        resp = self._client.get("/api/state")
-        resp.raise_for_status()
-        return resp.json()
+        return json.loads(self._request("GET", "/api/state").decode("utf-8"))
 
     def get_prompt(self) -> str:
-        resp = self._client.get("/api/prompt")
-        resp.raise_for_status()
-        return resp.text
+        return self._request("GET", "/api/prompt").decode("utf-8")
 
     def get_rgbd(self, cam: str = "right_wrist") -> tuple[np.ndarray, np.ndarray]:
         """Fetch pixel-aligned RGB (H,W,3 uint8) and metric depth in meters (H,W float32)."""
-        rgb_resp = self._client.get(f"/api/frame/{cam}")
-        rgb_resp.raise_for_status()
-        rgb = np.asarray(Image.open(BytesIO(rgb_resp.content)).convert("RGB"))
+        rgb_bytes = self._request("GET", f"/api/frame/{cam}")
+        rgb = np.asarray(Image.open(BytesIO(rgb_bytes)).convert("RGB"))
 
-        depth_resp = self._client.get(f"/api/depth/{cam}")
-        depth_resp.raise_for_status()
-        depth_mm = np.asarray(Image.open(BytesIO(depth_resp.content)), dtype=np.uint16)
+        depth_bytes = self._request("GET", f"/api/depth/{cam}")
+        depth_mm = np.asarray(Image.open(BytesIO(depth_bytes)), dtype=np.uint16)
         depth_m = depth_mm.astype(np.float32) / 1000.0
         return rgb, depth_m
 
@@ -55,14 +61,10 @@ class DexSkydiveClient:
         """Execute one unified `v2-unified` action across either MuJoCo or Isaac Lab."""
         endpoint = "/api/action" if self.engine == "mujoco" else "/api/cmd"
         body: dict[str, Any] = {"action": action, "payload": payload or {}}
-        resp = self._client.post(endpoint, json=body)
-        resp.raise_for_status()
-        return resp.json()
+        return json.loads(self._request("POST", endpoint, body=body).decode("utf-8"))
 
     def get_trace(self) -> dict[str, Any]:
-        resp = self._client.get("/api/trace")
-        resp.raise_for_status()
-        return resp.json()
+        return json.loads(self._request("GET", "/api/trace").decode("utf-8"))
 
 
 def main() -> None:
@@ -88,7 +90,7 @@ def main() -> None:
             "bimanual_delta",
             payload={"left": [0.015, 0.0, 0.0], "right": [0.015, 0.0, -0.010]},
         )
-        print("After bimanual_delta:", st.get("last_message"))
+        print("After bimanual_delta:", st.get("last_message"), "| ok:", st.get("command_ok"))
 
         st = agent.step("space")
         print("After GraspQP attempt:", st.get("last_message"))

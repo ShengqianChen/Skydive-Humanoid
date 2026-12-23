@@ -37,6 +37,11 @@ def main(argv: list[str] | None = None) -> int:
     serve_p.add_argument("--width", type=int, default=560, help="Per-camera render width")
     serve_p.add_argument("--height", type=int, default=420, help="Per-camera render height")
     serve_p.add_argument("--fps", type=float, default=15.0, help="Target camera FPS")
+    serve_p.add_argument(
+        "--grader-log-dir",
+        default=os.environ.get("DEX_GRADER_LOG_DIR", ""),
+        help="Optional server-only directory to persist full benchmark grader traces (never exposed via HTTP)",
+    )
 
     args = parser.parse_args(argv)
 
@@ -60,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
             render_width=args.width,
             render_height=args.height,
             target_fps=args.fps,
+            grader_log_dir=args.grader_log_dir or None,
         )
         uvicorn.run(app, host=args.host, port=args.port, log_level="info")
         return 0

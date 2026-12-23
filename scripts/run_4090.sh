@@ -23,6 +23,7 @@ REMOTE_DIR="${DEX_REMOTE_DIR:-~/dexterous}"
 CONDA_DIR="${DEX_CONDA_DIR:-~/miniconda3}"
 ENV_NAME="${DEX_CONDA_ENV:-env_isaaclab}"
 ISAAC_ROOT="${DEX_ISAAC_ROOT:-/data/isaac}"
+GRADER_LOG_DIR="${DEX_GRADER_LOG_DIR:-}"
 GPU_ID="${DEX_GPU_ID:-0}"
 PORT="${DEX_PORT:-8765}"
 TASK="${DEX_TASK:-pick_place}"
@@ -30,7 +31,7 @@ SESSION="dex-skydive"
 MODE="${1:-tunnel}"
 
 start_remote() {
-  ssh "${REMOTE_HOST}" bash -s -- "${REMOTE_DIR}" "${CONDA_DIR}" "${ENV_NAME}" "${ISAAC_ROOT}" "${GPU_ID}" "${PORT}" "${TASK}" "${SESSION}" <<'REMOTE_EOF'
+  ssh "${REMOTE_HOST}" bash -s -- "${REMOTE_DIR}" "${CONDA_DIR}" "${ENV_NAME}" "${ISAAC_ROOT}" "${GPU_ID}" "${PORT}" "${TASK}" "${SESSION}" "${GRADER_LOG_DIR}" <<'REMOTE_EOF'
 set -euo pipefail
 REMOTE_DIR="${1/#\~/$HOME}"
 CONDA_DIR="${2/#\~/$HOME}"
@@ -40,6 +41,7 @@ GPU_ID="$5"
 PORT="$6"
 TASK="$7"
 SESSION="$8"
+GRADER_DIR="$9"
 PY_BIN="${CONDA_DIR}/envs/${ENV_NAME}/bin/python"
 
 if tmux has-session -t "=${SESSION}" 2>/dev/null; then
@@ -47,7 +49,7 @@ if tmux has-session -t "=${SESSION}" 2>/dev/null; then
 fi
 
 tmux new-session -d -s "${SESSION}" \
-  "cd '${REMOTE_DIR}' && DEX_ISAAC_ROOT='${ISAAC_ROOT}' CUDA_VISIBLE_DEVICES='${GPU_ID}' MUJOCO_GL=egl PYTHONPATH='${REMOTE_DIR}/src' '${PY_BIN}' -u -m dex_skydive.cli serve --host 127.0.0.1 --port ${PORT} --task ${TASK} --width 480 --height 360 --fps 10 2>&1 | tee '${REMOTE_DIR}/server.log'"
+  "cd '${REMOTE_DIR}' && DEX_ISAAC_ROOT='${ISAAC_ROOT}' DEX_GRADER_LOG_DIR='${GRADER_DIR}' CUDA_VISIBLE_DEVICES='${GPU_ID}' MUJOCO_GL=egl PYTHONPATH='${REMOTE_DIR}/src' '${PY_BIN}' -u -m dex_skydive.cli serve --host 127.0.0.1 --port ${PORT} --task ${TASK} --width 480 --height 360 --fps 10 2>&1 | tee '${REMOTE_DIR}/server.log'"
 
 for _ in $(seq 1 60); do
   if curl -fsS "http://127.0.0.1:${PORT}/api/tasks" >/dev/null 2>&1; then

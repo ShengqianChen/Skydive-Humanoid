@@ -36,8 +36,8 @@ require_eula() {
 
 sync_files() {
   ssh "$HOST" "mkdir -p ${REMOTE_DIR}/src/dex_skydive"
-  rsync -az --delete --exclude '__pycache__/' \
-    "$ROOT_DIR/src/dex_skydive"/{__init__.py,action_spec.py,bimanual_ik.py,robot.py,depth_vis.py,rgbd_perception.py,graspqp_hand,isaac_lab} \
+  rsync -az --delete --exclude '__pycache__/' --exclude '*.pyc' \
+    "$ROOT_DIR/src/dex_skydive/" \
     "$HOST:${REMOTE_DIR}/src/dex_skydive/"
 }
 

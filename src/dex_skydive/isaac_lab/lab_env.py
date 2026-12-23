@@ -19,9 +19,15 @@ from scipy.spatial.transform import Rotation
 
 from ..action_spec import (
     ACTION_SPEC_VERSION,
+    BIMANUAL_NARROW_ALIASES,
+    BIMANUAL_WIDEN_ALIASES,
     CONTROL_MODE_LABELS,
+    GRASP_ACTION_ALIASES,
+    HOLD_ACTION_ALIASES,
+    RELEASE_ACTION_ALIASES,
     ROTATION_KEY_SPECS,
     TRANSLATION_KEY_SPECS,
+    UNDO_ACTION_ALIASES,
     ControlMode,
     build_skydive_prompt,
     parse_bimanual_delta_payload,
@@ -264,6 +270,7 @@ class H2DualSharpaLabEnv:
         self._last_depth_imgs: dict[str, Image.Image] = {}
         self._last_depth_m: dict[str, np.ndarray] = {}
         self.last_cmd_moved: bool = True
+        self.last_command_ok: bool = True
         self.step_count = 0
         self.sim_time = 0.0
         self.m1_opened = False
@@ -506,6 +513,7 @@ class H2DualSharpaLabEnv:
         }
         self.step_count = 0
         self.sim_time = 0.0
+        self.last_command_ok = True
         self.m1_opened = self.m2_latched = self.m2_sorted = self.m3_closed = self.success = False
         self.m2_settle_s = 0.0
         self.used_sides.clear()
@@ -609,6 +617,7 @@ class H2DualSharpaLabEnv:
                     raise ValueError(f"未知模式：{target_mode!r}")
             except ValueError as exc:
                 self.last_cmd_moved = False
+                self.last_command_ok = False
                 self.last_message = f"参数无效：{exc}"
                 return True
             self.last_cmd_moved = True
@@ -617,6 +626,7 @@ class H2DualSharpaLabEnv:
         if act == "mode":
             if value not in MODES:
                 self.last_cmd_moved = False
+                self.last_command_ok = False
                 self.last_message = f"参数无效：未知模式 {value!r}"
                 return True
             self.last_cmd_moved = True
@@ -660,6 +670,9 @@ class H2DualSharpaLabEnv:
                 self.last_message = f"单指微调选中：{fg_sel}"
                 self._record_action("finger", fg_sel)
                 return True
+            self.last_command_ok = False
+            self.last_message = f"参数无效：未知手指 {fg_sel!r}"
+            return True
         return False
 
     def _cmd_emergency_hold(self, value: Optional[str]) -> dict[str, Any]:
@@ -839,9 +852,11 @@ class H2DualSharpaLabEnv:
     def _is_recognized_motion_command(self, act: str, value: Optional[str], payload: dict[str, Any]) -> bool:
         """Return True iff `act` maps to a valid motion/hand handler before mutating undo or stats."""
         if act in (
-            "n", "bimanual_narrow", "narrow", "m", "bimanual_widen", "widen",
-            "bimanual_delta", "z", "loosen", "x", "tighten", "f", "g", "r", "t",
-            "space", "grasp", "smart_grasp", "c", "release", "soft_place", "place",
+            BIMANUAL_NARROW_ALIASES
+            | BIMANUAL_WIDEN_ALIASES
+            | GRASP_ACTION_ALIASES
+            | RELEASE_ACTION_ALIASES
+            | {"bimanual_delta", "z", "loosen", "x", "tighten", "f", "g", "r", "t"}
         ):
             return True
         if act in TRANSLATION_KEY_SPECS or act in ROTATION_KEY_SPECS:
@@ -862,18 +877,20 @@ class H2DualSharpaLabEnv:
         payload = payload or {}
         gear = STEP_GEARS[self.gear]
         self.last_cmd_moved = False
+        self.last_command_ok = True
 
         if self._cmd_reset_or_mode(act, value, payload):
             return self.get_state()
         if self._cmd_switch_control_state(act, value, payload):
             return self.get_state()
-        if act in ("esc", "escape", "hold"):
+        if act in HOLD_ACTION_ALIASES:
             return self._cmd_emergency_hold(value)
-        if act in ("p", "undo"):
+        if act in UNDO_ACTION_ALIASES:
             return self._handle_undo(value, on_frame)
 
         # Reject unknown commands & invalid payloads BEFORE touching undo_stack, step_count, or used_sides!
         if not self._is_recognized_motion_command(act, value, payload):
+            self.last_command_ok = False
             self.last_message = f"未知指令：{action}"
             return self.get_state()
 
@@ -882,20 +899,21 @@ class H2DualSharpaLabEnv:
             try:
                 parsed_bimanual_delta = parse_bimanual_delta_payload(payload)
             except ValueError as exc:
+                self.last_command_ok = False
                 self.last_message = f"参数无效：{exc}"
                 return self.get_state()
 
         sides = self.active_sides()
         cmode = getattr(self, "control_mode", self.active_side)
         mode_cn = CONTROL_MODE_LABELS[cmode]
-        bimanual_explicit = act in ("n", "bimanual_narrow", "narrow", "m", "bimanual_widen", "widen", "bimanual_delta")
+        bimanual_explicit = act in (BIMANUAL_NARROW_ALIASES | BIMANUAL_WIDEN_ALIASES | {"bimanual_delta"})
         self._push_undo(affected_sides=SIDES if bimanual_explicit else sides)
         self.step_count += 1
         self.last_cmd_moved = True
         for sd in sides:
             self.used_sides.add(sd)
 
-        if act in ("n", "bimanual_narrow", "narrow", "m", "bimanual_widen", "widen"):
+        if act in (BIMANUAL_NARROW_ALIASES | BIMANUAL_WIDEN_ALIASES):
             return self._cmd_bimanual_span(act, value, gear["pos_m"], on_frame)
         if act == "bimanual_delta":
             assert parsed_bimanual_delta is not None
@@ -906,11 +924,11 @@ class H2DualSharpaLabEnv:
             return self._cmd_rotate(act, value, sides, gear["rot_deg"], mode_cn, on_frame)
         if self._cmd_hand_control(act, value, payload, sides, gear["curl"], gear["finger_rad"], mode_cn):
             return self.get_state()
-        if act in ("space", "grasp", "smart_grasp"):
+        if act in GRASP_ACTION_ALIASES:
             self.last_message = self.smart_grasp(side=None if cmode == "both" else self.active_side, on_frame=on_frame)
             self._record_action("space", value)
             return self.get_state()
-        if act in ("c", "release", "soft_place", "place"):
+        if act in RELEASE_ACTION_ALIASES:
             self.last_message = self.smooth_release(side=None if cmode == "both" else self.active_side, on_frame=on_frame)
             self._record_action("c", value)
             return self.get_state()
@@ -982,7 +1000,8 @@ class H2DualSharpaLabEnv:
             "grasp_status_by_side": dict(self.grasp_status), "ik_status": dict(getattr(self, "last_ik_status", {})),
             "cerebellum": dict(self.hand_cerebellum.hand(s).last_telemetry),
             "cerebellum_by_side": {"left": dict(self.hand_cerebellum.left.last_telemetry), "right": dict(self.hand_cerebellum.right.last_telemetry)},
-            "undo_depth": len(self.undo_stack), "success": bool(self.success), "last_message": self.last_message,
+            "undo_depth": len(self.undo_stack), "success": bool(self.success),
+            "command_ok": bool(getattr(self, "last_command_ok", True)), "last_message": self.last_message,
             **ev,
         }
 

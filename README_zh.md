@@ -165,7 +165,7 @@ MuJoCo（`:8765`）与 Isaac Lab（`:8766`）语义完全一致：
 | GraspQP RGB-D 求解耗时与表面穿模 | `~1.3–1.6 s` · `0.0–0.5 mm` 穿模 |
 | Isaac Lab `standard` 三步双臂收纳 | `2 / 2` 随机种子（`seed=0, 1`）`SUCCESS = True` |
 | MuJoCo `pick_place` 抓放并稳持 1.0s | `3 / 3` 随机种子（`seed=0, 1, 2`）`SUCCESS = True` |
-| 自动化测试集（`pytest`） | 4090 GPU 全量通过 · Python `3.11–3.13` 云端 CI 全绿 |
+| 自动化测试集（`pytest`） | `53 / 53` 项 4090 GPU 全量通过 · `49` 项 CPU CI（Python `3.11–3.13`）全绿 |
 
 </details>
 

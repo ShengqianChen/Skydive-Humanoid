@@ -1,16 +1,12 @@
 """Task 2: Bimanual Unitree H2 + Dual Sharpa Pick & Place Block (基础抓放) with GraspQP 22-DoF."""
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import mujoco
 import numpy as np
-from scipy.spatial.transform import Rotation
 
 from .base import BaseDexterousTask
-
-if TYPE_CHECKING:
-    from ..graspqp_hand import DualSharpaGraspQPCerebellum
 
 
 class PickPlaceTask(BaseDexterousTask):
@@ -76,15 +72,6 @@ class PickPlaceTask(BaseDexterousTask):
     def _resolve_object_geom_ids(self) -> set[int]:
         return {self.model.geom("cube_geom").id}
 
-    def register_graspqp_objects(self, dual_graspqp: DualSharpaGraspQPCerebellum) -> None:
-        dual_graspqp.register_box("cube_body", (0.046, 0.046, 0.046))
-
-    def get_graspqp_objects_world(self) -> dict[str, tuple[np.ndarray, Rotation]]:
-        bid = self.model.body("cube_body").id
-        pos = self.data.xpos[bid].copy()
-        rot = Rotation.from_matrix(self.data.xmat[bid].reshape(3, 3).copy())
-        return {"cube_body": (pos, rot)}
-
     def _reset_task_objects(self, rng: np.random.Generator) -> None:
         jid = self.model.joint("cube_freejoint").id
         qadr = self.model.jnt_qposadr[jid]
@@ -99,7 +86,6 @@ class PickPlaceTask(BaseDexterousTask):
         pos = self.data.xpos[bid]
         dx = abs(float(pos[0] - self.TARGET_XY[0]))
         dy = abs(float(pos[1] - self.TARGET_XY[1]))
-        dist_target_mm = float(np.linalg.norm(pos[:2] - self.TARGET_XY) * 1000.0)
         in_zone = dx <= self.TARGET_HALF_SIZE and dy <= self.TARGET_HALF_SIZE
         on_table = pos[2] <= 0.040
         released = not self.any_hand_touching_object()
@@ -112,12 +98,25 @@ class PickPlaceTask(BaseDexterousTask):
         if self.stable_seconds >= self.HOLD_REQUIRED_S:
             self.success = True
 
+        # Agent-visible metrics strictly exclude continuous ground-truth object geometry.
         return {
             "in_zone": bool(in_zone),
             "on_table": bool(on_table),
             "released": bool(released),
-            "cube_z_mm": round(float(pos[2] * 1000.0), 1),
-            "dist_target_mm": round(dist_target_mm, 1),
             "hold_progress_s": round(min(self.stable_seconds, self.HOLD_REQUIRED_S), 2),
             "hold_required_s": self.HOLD_REQUIRED_S,
+        }
+
+    def get_grader_state(self) -> dict[str, Any]:
+        """Server-only benchmark grader diagnostics (never exposed via `/api/state` or `/api/trace`)."""
+        bid = self.model.body("cube_body").id
+        pos = self.data.xpos[bid]
+        dist_target_mm = float(np.linalg.norm(pos[:2] - self.TARGET_XY) * 1000.0)
+        metrics = self._evaluate_task(0.0)
+        return {
+            **metrics,
+            "objects_xyz_mm": {"cube_body": [round(float(v) * 1000.0, 1) for v in pos]},
+            "cube_z_mm": round(float(pos[2] * 1000.0), 1),
+            "dist_target_mm": round(dist_target_mm, 1),
+            "success": bool(self.success),
         }

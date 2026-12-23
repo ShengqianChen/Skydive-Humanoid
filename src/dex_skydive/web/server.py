@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from ..core.session import CAM_NAMES, SimSession
 from ..envs.registry import DEFAULT_TASK_ID
@@ -26,7 +27,7 @@ class ActionRequest(BaseModel):
 
 class ResetRequest(BaseModel):
     task_id: str | None = None
-    seed: int | None = None
+    seed: StrictInt | None = None
 
 
 def create_app(
@@ -36,6 +37,7 @@ def create_app(
     render_height: int = 360,
     target_fps: float = 15.0,
     live_physics: bool = True,
+    grader_log_dir: str | None = None,
 ) -> FastAPI:
     session_holder: dict[str, SimSession] = {}
 
@@ -48,6 +50,7 @@ def create_app(
             render_height=render_height,
             target_fps=target_fps,
             live_physics=live_physics,
+            grader_log_dir=grader_log_dir,
         )
         try:
             yield
@@ -83,10 +86,14 @@ def create_app(
 
     @app.get("/api/trace")
     async def api_trace():
-        trace = await asyncio.to_thread(get_sim().export_trace)
+        try:
+            trace = await asyncio.to_thread(get_sim().export_trace)
+        except (concurrent.futures.TimeoutError, TimeoutError) as exc:
+            raise HTTPException(status_code=504, detail="导出轨迹超时，请稍后重试") from exc
+        sanitized = {k: v for k, v in trace.items() if k != "grader"}
         return JSONResponse(
-            content=trace,
-            headers={"Content-Disposition": f'attachment; filename="trace_{trace["task_id"]}_seed{trace["seed"]}.json"'},
+            content=sanitized,
+            headers={"Content-Disposition": f'attachment; filename="trace_{sanitized["task_id"]}_seed{sanitized["seed"]}.json"'},
         )
 
     @app.post("/api/action")
@@ -96,6 +103,8 @@ def create_app(
             return st
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (concurrent.futures.TimeoutError, TimeoutError) as exc:
+            raise HTTPException(status_code=504, detail="指令超时，已自动取消排队执行") from exc
 
     @app.post("/api/reset")
     async def api_reset(req: ResetRequest):
@@ -104,12 +113,19 @@ def create_app(
             return st
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (concurrent.futures.TimeoutError, TimeoutError) as exc:
+            raise HTTPException(status_code=504, detail="重置超时，请稍后重试") from exc
 
     @app.get("/api/frame/{cam}")
     async def api_frame(cam: str):
         if cam not in CAM_NAMES:
             raise HTTPException(status_code=404, detail=f"Unknown camera: {cam}")
-        jpeg = get_sim().get_frame(cam)
+        try:
+            jpeg = get_sim().get_frame(cam)
+        except KeyError as exc:
+            raise HTTPException(status_code=503, detail=f"Frame not ready for camera: {cam}") from exc
+        if not jpeg:
+            raise HTTPException(status_code=503, detail=f"Frame not ready for camera: {cam}")
         return Response(
             content=jpeg,
             media_type="image/jpeg",

@@ -416,18 +416,18 @@
       document.getElementById("btnUndo").addEventListener("click", () => send("p"));
       document.getElementById("btnHold").addEventListener("click", () => send("esc"));
       document.getElementById("btnTrace").addEventListener("click", () => { window.location.href = "/api/trace"; });
-      document.getElementById("btnReset").addEventListener("click", () => send("reset", "next"));
+      document.getElementById("btnReset").addEventListener("click", () => send("reset"));
       document.getElementById("btnPrompt").addEventListener("click", async () => {
         const text = await (await fetch("/api/prompt")).text();
         try { await navigator.clipboard.writeText(text); toast("已复制 Skydive 提示词"); }
         catch { window.prompt("复制提示词：", text); }
       });
 
-      const keyMap = new Set(["w","s","a","d","e","q","n","m","i","k","j","l","u","o","y","7","8","9","0","z","x","1","2","3","c","p","[","]","\\"]);
+      const keyMap = new Set(["w","s","a","d","e","q","n","m","i","k","j","l","u","o","y","7","8","9","0","z","x","f","g","r","t","1","2","3","c","p","[","]","\\"]);
       window.addEventListener("keydown", (e) => {
         if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         if (["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)) return;
-        if (e.shiftKey && e.key.toLowerCase() === "r") { e.preventDefault(); send("reset", "next"); return; }
+        if (e.shiftKey && e.key.toLowerCase() === "r") { e.preventDefault(); send("reset"); return; }
         if (e.key === " ") { e.preventDefault(); send("space"); return; }
         if (e.key === "Tab") { e.preventDefault(); send("tab"); return; }
         if (e.key === "Escape") { e.preventDefault(); send("esc"); return; }
