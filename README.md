@@ -54,14 +54,14 @@
       <br><a href="dex-skydive/README.md">Isaac Lab RTX 3-step organizer · 41s</a>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/demo_rgbd_6view.gif" width="320" alt="Unitree H2 6-stream onboard RGB-D cameras: head Ego + left & right palmar wrist views."></a>
+      <a href="dex-skydive/README.md"><img src="docs/media/h2-rgbd-6view.webp" width="320" alt="Unitree H2 6-stream onboard RGB-D cameras: head Ego + left & right palmar wrist views."></a>
       <br><strong>Unitree H2 · 6-Stream Onboard RGB-D</strong>
       <br><a href="dex-skydive/README.md">Ego + L/R palmar wrist RGB &amp; depth</a>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="dex-skydive/README.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="320" alt="Unitree H2 + Dual Sharpa Web Cockpit with 14-DoF QP-IK and GraspQP telemetry."></a>
+      <a href="dex-skydive/README.md"><img src="docs/media/h2-cockpit.webp" width="320" alt="Unitree H2 + Dual Sharpa Web Cockpit with 14-DoF QP-IK and GraspQP telemetry."></a>
       <br><strong>Unitree H2 · GraspQP 22-DoF Cockpit</strong>
-      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · Python API</a>
+      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · API</a>
     </td>
   </tr>
 </table>

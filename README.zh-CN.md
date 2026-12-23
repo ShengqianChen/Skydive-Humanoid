@@ -54,14 +54,14 @@
       <br><a href="dex-skydive/README_zh.md">Isaac Lab RTX 三步协作 · 41s</a>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/demo_rgbd_6view.gif" width="320" alt="宇树 Unitree H2 六路机载 RGB-D：头部 Ego 与左右腕下掌心同步深度图。"></a>
+      <a href="dex-skydive/README_zh.md"><img src="docs/media/h2-rgbd-6view.webp" width="320" alt="宇树 Unitree H2 六路机载 RGB-D：头部 Ego 与左右腕下掌心同步深度图。"></a>
       <br><strong>宇树 H2 · 六路机载 RGB-D</strong>
-      <br><a href="dex-skydive/README_zh.md">头部 Ego + 左右腕下掌心对齐深度</a>
+      <br><a href="dex-skydive/README_zh.md">头部 Ego + 左右腕下掌心深度</a>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="dex-skydive/README_zh.md"><img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" width="320" alt="宇树 Unitree H2 + 双 Sharpa 实时控制台与 GraspQP 22-DoF 遥测。"></a>
+      <a href="dex-skydive/README_zh.md"><img src="docs/media/h2-cockpit.webp" width="320" alt="宇树 Unitree H2 + 双 Sharpa 实时控制台与 GraspQP 22-DoF 遥测。"></a>
       <br><strong>宇树 H2 · GraspQP 22-DoF 控制台</strong>
-      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · Python 接口</a>
+      <br><a href="dex-skydive/examples/agent_client.py">Isaac Lab RTX &amp; MuJoCo · API</a>
     </td>
   </tr>
 </table>
