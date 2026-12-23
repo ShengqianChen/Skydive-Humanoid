@@ -4,13 +4,13 @@ set -euo pipefail
 # Start DexSkydive (MuJoCo + GraspQP EGL) on a remote GPU server inside tmux
 # and optionally open a local SSH port-forward tunnel.
 #
-# Required env var (or define in .env.local):
+# Configure via `.env.local` (see `.env.example`) or environment variables:
 #   DEX_REMOTE_HOST=user@gpu-host
 # Usage:
-#   DEX_REMOTE_HOST=user@gpu-host bash scripts/run_4090.sh         # start + open tunnel on :8765
-#   DEX_REMOTE_HOST=user@gpu-host bash scripts/run_4090.sh start   # start remote tmux server only
-#   DEX_REMOTE_HOST=user@gpu-host bash scripts/run_4090.sh stop    # stop remote tmux server
-#   DEX_REMOTE_HOST=user@gpu-host bash scripts/run_4090.sh status  # check remote server status
+#   bash scripts/run_4090.sh         # start + open tunnel on :8765
+#   bash scripts/run_4090.sh start   # start remote tmux server only
+#   bash scripts/run_4090.sh stop    # stop remote tmux server
+#   bash scripts/run_4090.sh status  # check remote server status
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ -f "${ROOT_DIR}/.env.local" ]]; then
@@ -22,6 +22,7 @@ REMOTE_HOST="${DEX_REMOTE_HOST:?Set DEX_REMOTE_HOST=user@gpu-host (or add it to 
 REMOTE_DIR="${DEX_REMOTE_DIR:-~/dexterous}"
 CONDA_DIR="${DEX_CONDA_DIR:-~/miniconda3}"
 ENV_NAME="${DEX_CONDA_ENV:-env_isaaclab}"
+ISAAC_ROOT="${DEX_ISAAC_ROOT:-/data/isaac}"
 GPU_ID="${DEX_GPU_ID:-0}"
 PORT="${DEX_PORT:-8765}"
 TASK="${DEX_TASK:-pick_place}"
@@ -29,15 +30,16 @@ SESSION="dex-skydive"
 MODE="${1:-tunnel}"
 
 start_remote() {
-  ssh "${REMOTE_HOST}" bash -s -- "${REMOTE_DIR}" "${CONDA_DIR}" "${ENV_NAME}" "${GPU_ID}" "${PORT}" "${TASK}" "${SESSION}" <<'REMOTE_EOF'
+  ssh "${REMOTE_HOST}" bash -s -- "${REMOTE_DIR}" "${CONDA_DIR}" "${ENV_NAME}" "${ISAAC_ROOT}" "${GPU_ID}" "${PORT}" "${TASK}" "${SESSION}" <<'REMOTE_EOF'
 set -euo pipefail
 REMOTE_DIR="${1/#\~/$HOME}"
 CONDA_DIR="${2/#\~/$HOME}"
 ENV_NAME="$3"
-GPU_ID="$4"
-PORT="$5"
-TASK="$6"
-SESSION="$7"
+ISAAC_ROOT="$4"
+GPU_ID="$5"
+PORT="$6"
+TASK="$7"
+SESSION="$8"
 PY_BIN="${CONDA_DIR}/envs/${ENV_NAME}/bin/python"
 
 if tmux has-session -t "=${SESSION}" 2>/dev/null; then
@@ -45,7 +47,7 @@ if tmux has-session -t "=${SESSION}" 2>/dev/null; then
 fi
 
 tmux new-session -d -s "${SESSION}" \
-  "cd '${REMOTE_DIR}' && CUDA_VISIBLE_DEVICES='${GPU_ID}' MUJOCO_GL=egl PYTHONPATH='${REMOTE_DIR}/src' '${PY_BIN}' -u -m dex_skydive.cli serve --host 127.0.0.1 --port ${PORT} --task ${TASK} --width 480 --height 360 --fps 10 2>&1 | tee '${REMOTE_DIR}/server.log'"
+  "cd '${REMOTE_DIR}' && DEX_ISAAC_ROOT='${ISAAC_ROOT}' CUDA_VISIBLE_DEVICES='${GPU_ID}' MUJOCO_GL=egl PYTHONPATH='${REMOTE_DIR}/src' '${PY_BIN}' -u -m dex_skydive.cli serve --host 127.0.0.1 --port ${PORT} --task ${TASK} --width 480 --height 360 --fps 10 2>&1 | tee '${REMOTE_DIR}/server.log'"
 
 for _ in $(seq 1 60); do
   if curl -fsS "http://127.0.0.1:${PORT}/api/tasks" >/dev/null 2>&1; then

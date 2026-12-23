@@ -3,11 +3,12 @@ set -euo pipefail
 
 # Automated installer for the unified GPU environment on an Ubuntu 22.04 CUDA host:
 #   - PyTorch 2.7 (cu128) + NVIDIA Isaac Sim 5.1.0 + Isaac Lab 2.3.0
-#   - MuJoCo 3.5 (EGL) + ETH RSL leggedrobotics/graspqp (Warp SDF + qpth)
-#   - Official Unitree H2 (unitree_ros) & Sharpa Wave (sharpa-urdf-usd-xml) assets
+#   - MuJoCo 3.5 (EGL) + pinned ETH RSL leggedrobotics/graspqp (Warp SDF + qpth + pytorch_kinematics)
+#   - Pinned official Unitree H2 (unitree_ros) & Sharpa Wave (sharpa-urdf-usd-xml) assets
 #
-# Required env var (or define in .env.local):
+# Configure via `.env.local` (see `.env.example`) or environment variables:
 #   DEX_REMOTE_HOST=user@gpu-host
+#   OMNI_KIT_ACCEPT_EULA=YES   (required after reviewing NVIDIA's Omniverse License Agreement)
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ -f "${ROOT_DIR}/.env.local" ]]; then
@@ -18,22 +19,46 @@ fi
 REMOTE_HOST="${DEX_REMOTE_HOST:?Set DEX_REMOTE_HOST=user@gpu-host (or add it to .env.local)}"
 CONDA_DIR="${DEX_CONDA_DIR:-~/miniconda3}"
 ISAAC_ROOT="${DEX_ISAAC_ROOT:-/data/isaac}"
-ENV_NAME="${DEX_ISAAC_ENV:-env_isaaclab}"
+ENV_NAME="${DEX_CONDA_ENV:-${DEX_ISAAC_ENV:-env_isaaclab}}"
+GPU_ID="${DEX_GPU_ID:-0}"
+PRIVACY_VAL="${PRIVACY_CONSENT:-N}"
 
-echo "[Local] Launching DexSkydive GPU setup on ${REMOTE_HOST}:${ISAAC_ROOT} ..."
+if [[ "${OMNI_KIT_ACCEPT_EULA:-}" != "YES" ]]; then
+  echo "ERROR: NVIDIA Isaac Sim requires explicit Omniverse EULA acceptance." >&2
+  echo "Review: https://docs.omniverse.nvidia.com/platform/latest/common/NVIDIA_Omniverse_License_Agreement.html" >&2
+  echo "Then export OMNI_KIT_ACCEPT_EULA=YES (or uncomment it in .env.local) and retry." >&2
+  exit 1
+fi
 
-ssh "${REMOTE_HOST}" bash -s -- "${CONDA_DIR}" "${ISAAC_ROOT}" "${ENV_NAME}" <<'REMOTE_EOF'
+# Verified upstream commits tested together on Ubuntu 22.04 + RTX 4090
+GRASPQP_COMMIT="e2de49478429f77c6b2a989e6d33a1af96266ede"
+PK_COMMIT="92c3b97bd2d7d99c5c5852dba2bb9be545f400ee"
+UNITREE_ROS_COMMIT="743b282fe037feace1e4a4b7e3439fbbdb16c4b6"
+SHARPA_ASSETS_COMMIT="8007f8aba499373bf6cae0e5c2d8fd10148cae36"
+
+echo "[Local] Launching DexSkydive GPU setup on ${REMOTE_HOST}:${ISAAC_ROOT} (env=${ENV_NAME}) ..."
+ssh "${REMOTE_HOST}" "mkdir -p '${ISAAC_ROOT}'"
+scp -q "${ROOT_DIR}/scripts/requirements-gpu.txt" "${REMOTE_HOST}:${ISAAC_ROOT}/requirements-gpu.txt"
+
+ssh "${REMOTE_HOST}" bash -s -- \
+  "${CONDA_DIR}" "${ISAAC_ROOT}" "${ENV_NAME}" "${GPU_ID}" "${PRIVACY_VAL}" \
+  "${GRASPQP_COMMIT}" "${PK_COMMIT}" "${UNITREE_ROS_COMMIT}" "${SHARPA_ASSETS_COMMIT}" <<'REMOTE_EOF'
 set -euo pipefail
 CONDA_DIR="${1/#\~/$HOME}"
 ISAAC_ROOT="$2"
 ENV_NAME="$3"
+GPU_ID="$4"
+PRIVACY_VAL="$5"
+GRASPQP_COMMIT="$6"
+PK_COMMIT="$7"
+UNITREE_ROS_COMMIT="$8"
+SHARPA_ASSETS_COMMIT="$9"
 CONDA_BIN="${CONDA_DIR}/bin/conda"
 
 mkdir -p "${ISAAC_ROOT}/pip-cache" "${ISAAC_ROOT}/assets"
 export PIP_CACHE_DIR="${ISAAC_ROOT}/pip-cache"
 export OMNI_KIT_ACCEPT_EULA=YES
-export ACCEPT_EULA=Y
-export PRIVACY_CONSENT=Y
+export PRIVACY_CONSENT="${PRIVACY_VAL}"
 
 echo "=== [1/6] Conda Python 3.11 environment (${ENV_NAME}) ==="
 if ! "${CONDA_BIN}" env list | awk '{print $1}' | grep -qx "${ENV_NAME}"; then
@@ -70,31 +95,60 @@ if ! "${PY}" -c "import isaaclab, isaaclab_tasks" 2>/dev/null; then
   done
 fi
 
-echo "=== [4/6] Installing MuJoCo 3.5, Web Stack, and ETH RSL GraspQP ==="
-"${PIP}" install "mujoco>=3.5,<3.6" fastapi uvicorn pillow scipy trimesh httpx pytest \
-  transforms3d pycollada lxml rtree roma pyaml six warp-lang qpth
+echo "=== [4/6] Installing pinned GPU deps, pytorch_kinematics & ETH RSL GraspQP ==="
+"${PIP}" install -r "${ISAAC_ROOT}/requirements-gpu.txt"
 "${PIP}" install --no-deps \
-  "pytorch_kinematics @ git+https://github.com/renezurbruegg/pytorch_kinematics@92c3b97bd2d7d99c5c5852dba2bb9be545f400ee"
+  "pytorch_kinematics @ git+https://github.com/renezurbruegg/pytorch_kinematics@${PK_COMMIT}"
 if [ ! -d "${ISAAC_ROOT}/graspqp/.git" ]; then
-  git clone --depth 1 https://github.com/leggedrobotics/graspqp.git "${ISAAC_ROOT}/graspqp"
+  git clone https://github.com/leggedrobotics/graspqp.git "${ISAAC_ROOT}/graspqp"
 fi
+git -C "${ISAAC_ROOT}/graspqp" checkout -q "${GRASPQP_COMMIT}"
 "${PIP}" install --no-deps --no-build-isolation -e "${ISAAC_ROOT}/graspqp/graspqp"
 
-echo "=== [5/6] Fetching Unitree H2 & Sharpa Wave Robot Assets ==="
-if [ ! -d "${ISAAC_ROOT}/assets/unitree_ros/robots/h2_description" ]; then
-  git clone --depth 1 --filter=blob:none --sparse https://github.com/unitreerobotics/unitree_ros.git "${ISAAC_ROOT}/assets/unitree_ros"
+echo "=== [5/6] Fetching pinned Unitree H2 & Sharpa Wave Robot Assets ==="
+if [ ! -d "${ISAAC_ROOT}/assets/unitree_ros/.git" ]; then
+  git clone --filter=blob:none --sparse https://github.com/unitreerobotics/unitree_ros.git "${ISAAC_ROOT}/assets/unitree_ros"
   git -C "${ISAAC_ROOT}/assets/unitree_ros" sparse-checkout set robots/h2_description
 fi
-if [ ! -d "${ISAAC_ROOT}/assets/sharpa-urdf-usd-xml/wave_01" ]; then
-  git clone --depth 1 https://github.com/sharpa-robotics/sharpa-urdf-usd-xml.git "${ISAAC_ROOT}/assets/sharpa-urdf-usd-xml"
-fi
+git -C "${ISAAC_ROOT}/assets/unitree_ros" checkout -q "${UNITREE_ROS_COMMIT}"
 
-echo "=== [6/6] Verifying unified GPU stack ==="
-"${PY}" - <<'PY'
-import graspqp, mujoco, pytorch_kinematics, qpth, torch, warp
+if [ ! -d "${ISAAC_ROOT}/assets/sharpa-urdf-usd-xml/.git" ]; then
+  git clone https://github.com/sharpa-robotics/sharpa-urdf-usd-xml.git "${ISAAC_ROOT}/assets/sharpa-urdf-usd-xml"
+fi
+git -C "${ISAAC_ROOT}/assets/sharpa-urdf-usd-xml" checkout -q "${SHARPA_ASSETS_COMMIT}"
+
+echo "=== [6/6] Verifying unified GPU stack + minimal GraspQP CUDA solve ==="
+CUDA_VISIBLE_DEVICES="${GPU_ID}" "${PY}" - <<'PY'
+import absl.logging  # noqa: F401
+import mujoco
+import pytorch_kinematics  # noqa: F401
+import torch
+import transformations  # noqa: F401
+import warp
+from graspqp.core import HandModel, ObjectModel  # noqa: F401
+from graspqp.metrics import GraspSpanMetricFactory
+
+assert torch.cuda.is_available(), "CUDA GPU is required"
+metric = GraspSpanMetricFactory.create(
+    GraspSpanMetricFactory.MetricType.GRASPQP,
+    solver_kwargs={"friction": 0.4, "max_limit": 20.0, "n_cone_vecs": 4},
+)
+pts = torch.tensor(
+    [[[0.025, 0.0, 0.0], [-0.025, 0.0, 0.0], [0.0, 0.025, 0.0], [0.0, -0.025, 0.0]]],
+    dtype=torch.float32,
+    device="cuda:0",
+)
+nrms = torch.tensor(
+    [[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 1.0, 0.0]]],
+    dtype=torch.float32,
+    device="cuda:0",
+)
+cog = torch.zeros((1, 3), dtype=torch.float32, device="cuda:0")
+energy = metric(pts, nrms, cog)
+assert torch.isfinite(energy).all(), f"Non-finite GraspQP energy: {energy}"
 print(
-    f"OK | torch={torch.__version__} cuda={torch.cuda.is_available()} "
-    f"mujoco={mujoco.__version__} warp={warp.__version__} graspqp={graspqp.__file__}"
+    f"OK | torch={torch.__version__} mujoco={mujoco.__version__} warp={warp.__version__} "
+    f"graspqp_smoke_energy={float(energy.item()):.4f}"
 )
 PY
 echo "=== SETUP COMPLETE ==="

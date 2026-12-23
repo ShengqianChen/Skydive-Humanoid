@@ -13,12 +13,12 @@
 <p align="center">
   <a href="https://github.com/wxx7777/dex-skydive/actions/workflows/ci.yml"><img src="https://github.com/wxx7777/dex-skydive/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22c55e.svg" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/Python-3.11+-3b82f6.svg" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/Python-3.11–3.13-3b82f6.svg" alt="Python 3.11-3.13" />
   <a href="https://github.com/wxx7777/dex-skydive/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Release-v0.1.0%20高清演示-06b6d4.svg" alt="Release v0.1.0" /></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>简体中文</b> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/wxx7777/dex-skydive/releases/tag/v0.1.0">原版高清视频</a>
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="#快速开始">快速开始</a> · <a href="examples/agent_client.py">Python 示例</a> · <a href="https://github.com/wxx7777/dex-skydive/releases/tag/v0.1.0">原版高清视频</a>
 </p>
 
 ---
@@ -76,7 +76,7 @@
 
 ## 快速开始
 
-### 本地 CPU 运行回归测试（无需 GPU）
+### 1. 本地 CPU 运行回归测试（macOS / Linux · Python `3.11–3.13`）
 
 ```bash
 git clone https://github.com/wxx7777/dex-skydive.git && cd dex-skydive
@@ -85,16 +85,26 @@ pip install -e ".[dev]"
 pytest -v -rs
 ```
 
-### 部署完整 GPU 仿真环境（NVIDIA RTX · Ubuntu 22.04）
+### 2. 部署完整 GPU 仿真环境（NVIDIA RTX · Ubuntu 22.04）
 
-将远端 GPU 主机写入 `.env.local`（已被 `.gitignore` 忽略），一键安装并启动控制台：
+**已验证硬件/驱动环境**：NVIDIA RTX GPU（显存 `≥ 16 GB`，实测 RTX 4090 24 GB，双引擎并行约占 `8.1 GB`）、驱动 `≥ 550`、CUDA `12.x`，磁盘预留 `~25 GB`（用于 Isaac Sim 5.1 与机器人资产）。
+
+复制 [`.env.example`](.env.example) 为 `.env.local`，填写远端 GPU 主机与 `DEX_ISAAC_ROOT`，并在阅读 [NVIDIA Omniverse 许可协议](https://docs.omniverse.nvidia.com/platform/latest/common/NVIDIA_Omniverse_License_Agreement.html) 后显式配置 `OMNI_KIT_ACCEPT_EULA=YES`（遥测 `PRIVACY_CONSENT` 默认为 `N`）：
 
 ```bash
-echo 'export DEX_REMOTE_HOST="user@your-gpu-host"' > .env.local
-bash scripts/setup_isaaclab_sharpa_4090.sh   # 首次安装 Isaac Lab 2.3 + MuJoCo 3.5 + GraspQP + H2/Sharpa 资产
+cp .env.example .env.local
+# 编辑 .env.local：填写 DEX_REMOTE_HOST 并取消注释 OMNI_KIT_ACCEPT_EULA="YES"
+
+bash scripts/setup_isaaclab_sharpa_4090.sh   # 首次安装锁定版本 Isaac Lab 2.3 + MuJoCo 3.5 + GraspQP + H2/Sharpa
 bash scripts/deploy_4090.sh                  # 同步代码并校验 EGL 渲染
 bash scripts/run_4090.sh                     # 启动 MuJoCo 控制台    -> http://127.0.0.1:8765
 bash scripts/run_isaac_4090.sh               # 启动 Isaac Lab RTX   -> http://127.0.0.1:8766
+```
+
+通过 Python 客户端接入任意一套仿真控制台：
+
+```bash
+python examples/agent_client.py --url http://127.0.0.1:8766 --engine isaac
 ```
 
 ---
@@ -132,14 +142,30 @@ MuJoCo（`:8765`）与 Isaac Lab（`:8766`）语义完全一致：
 </details>
 
 <details>
-<summary><b>HTTP 接口</b></summary>
+<summary><b>HTTP 接口与服务端评测日志</b></summary>
 <br/>
+
+完整调用示例见 [`examples/agent_client.py`](examples/agent_client.py)。
 
 - `GET /api/state` — 当前机器人、触觉、GraspQP 与任务里程碑状态。
 - `GET /api/prompt` — 一键复制的 Skydive / VLM 系统提示词（含“抓取时使得被抓取物体在掌心方便抓取”引导）。
 - `GET /api/frame/{cam}` 与 `GET /api/depth/{cam}` — 同步 RGB JPEG 与 16-bit 毫米深度 PNG（`ego`、`left_wrist`、`right_wrist`）。
 - `POST /api/action`（`:8765`）/ `POST /api/cmd`（`:8766`）— 同步执行动作指令。
-- `GET /api/trace` — 可回放动作轨迹 JSON。
+- `GET /api/trace` — 脱敏后的可回放动作轨迹 JSON；正式评测如需落盘完整服务端评分日志，可在服务端设置 `DEX_GRADER_LOG_DIR`（或 `--grader-log-dir`）。
+
+</details>
+
+<details>
+<summary><b>RTX 4090 实测验证指标（多随机种子脚本化通关检验）</b></summary>
+<br/>
+
+| 检验项目（RTX 4090 · GPU 0） | 实测数据 |
+| :--- | :--- |
+| GraspQP 与仿真器正运动学误差（左右 22-DoF） | `0.00002 mm`（MuJoCo） / `0.0001 mm`（Isaac Lab） |
+| GraspQP RGB-D 求解耗时与表面穿模 | `~1.3–1.6 s` · `0.0–0.5 mm` 穿模 |
+| Isaac Lab `standard` 三步双臂收纳 | `2 / 2` 随机种子（`seed=0, 1`）`SUCCESS = True` |
+| MuJoCo `pick_place` 抓放并稳持 1.0s | `3 / 3` 随机种子（`seed=0, 1, 2`）`SUCCESS = True` |
+| 自动化测试集（`pytest`） | 4090 GPU 全量通过 · Python `3.11–3.13` 云端 CI 全绿 |
 
 </details>
 
@@ -149,4 +175,4 @@ MuJoCo（`:8765`）与 Isaac Lab（`:8766`）语义完全一致：
 
 基于 [Unitree `unitree_ros`](https://github.com/unitreerobotics/unitree_ros)、[Sharpa `sharpa-urdf-usd-xml`](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml)、[ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp)、[NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab) 与 [MuJoCo](https://github.com/google-deepmind/mujoco) 构建。
 
-代码采用 [MIT License](LICENSE) 开源。
+代码采用 [MIT License](LICENSE) 开源；引用元数据见 [`CITATION.cff`](CITATION.cff)。

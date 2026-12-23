@@ -17,9 +17,7 @@ import numpy as np
 import trimesh as tm
 from scipy.spatial.transform import Rotation
 
-from ..robot import DEFAULT_SHARPA_WAVE01_DIR, HAND_JOINTS_BY_SIDE
-
-DEFAULT_GRASPQP_DUAL_CACHE = "/data/isaac/graspqp_dual_sharpa"
+from ..robot import DEFAULT_GRASPQP_DUAL_CACHE, DEFAULT_SHARPA_WAVE01_DIR, HAND_JOINTS_BY_SIDE
 
 
 def sharpa_joint_names(side: Literal["left", "right"]) -> list[str]:

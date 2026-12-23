@@ -2,16 +2,9 @@
 # Launch or manage the NVIDIA Isaac Lab 2.3 (RTX) Unitree H2 + Dual Sharpa Wave 22-DoF
 # Skydive cockpit on a remote GPU server (default port 8766).
 #
-# Required env var (or define in .env.local):
+# Configure via `.env.local` (see `.env.example`) or environment variables:
 #   DEX_REMOTE_HOST=user@gpu-host
-# Optional env vars:
-#   DEX_REMOTE_DIR=~/dexterous
-#   DEX_CONDA_DIR=~/miniconda3
-#   DEX_CONDA_ENV=env_isaaclab
-#   DEX_ISAAC_ROOT=/data/isaac
-#   DEX_GPU_ID=0
-#   DEX_ISAAC_PORT=8766
-#   DEX_ISAAC_MODE=standard
+#   OMNI_KIT_ACCEPT_EULA=YES   (required after reviewing NVIDIA's Omniverse License Agreement)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,11 +18,21 @@ REMOTE_DIR="${DEX_REMOTE_DIR:-~/dexterous}"
 CONDA_DIR="${DEX_CONDA_DIR:-~/miniconda3}"
 ENV_NAME="${DEX_CONDA_ENV:-env_isaaclab}"
 ISAAC_ROOT="${DEX_ISAAC_ROOT:-/data/isaac}"
+GRADER_LOG_DIR="${DEX_GRADER_LOG_DIR:-}"
 GPU_ID="${DEX_GPU_ID:-0}"
 PORT="${DEX_ISAAC_PORT:-8766}"
 SESSION="dex-isaac"
 MODE="${DEX_ISAAC_MODE:-standard}"
 ACTION="${1:-all}"
+
+require_eula() {
+  if [[ "${OMNI_KIT_ACCEPT_EULA:-}" != "YES" ]]; then
+    echo "ERROR: NVIDIA Isaac Sim requires explicit Omniverse EULA acceptance." >&2
+    echo "Review: https://docs.omniverse.nvidia.com/platform/latest/common/NVIDIA_Omniverse_License_Agreement.html" >&2
+    echo "Then export OMNI_KIT_ACCEPT_EULA=YES (or uncomment it in .env.local) and retry." >&2
+    exit 1
+  fi
+}
 
 sync_files() {
   ssh "$HOST" "mkdir -p ${REMOTE_DIR}/src/dex_skydive"
@@ -39,8 +42,10 @@ sync_files() {
 }
 
 start_remote() {
+  require_eula
   sync_files
-  ssh "$HOST" bash -s -- "${REMOTE_DIR}" "${CONDA_DIR}" "${ENV_NAME}" "${ISAAC_ROOT}" "${GPU_ID}" "${PORT}" "${MODE}" "${SESSION}" <<'REMOTE_EOF'
+  local privacy_consent="${PRIVACY_CONSENT:-N}"
+  ssh "$HOST" bash -s -- "${REMOTE_DIR}" "${CONDA_DIR}" "${ENV_NAME}" "${ISAAC_ROOT}" "${GPU_ID}" "${PORT}" "${MODE}" "${SESSION}" "${privacy_consent}" "${GRADER_LOG_DIR}" <<'REMOTE_EOF'
 set -euo pipefail
 REMOTE_DIR="${1/#\~/$HOME}"
 CONDA_DIR="${2/#\~/$HOME}"
@@ -50,13 +55,15 @@ GPU_ID="$5"
 PORT="$6"
 MODE="$7"
 SESSION="$8"
+PRIVACY_VAL="$9"
+GRADER_DIR="${10}"
 PY_BIN="${CONDA_DIR}/envs/${ENV_NAME}/bin/python"
 LOG_FILE="${ISAAC_ROOT}/isaac_web.log"
 
 mkdir -p "${ISAAC_ROOT}"
 tmux kill-session -t "=${SESSION}" 2>/dev/null || true
 tmux new-session -d -s "${SESSION}" \
-  "CUDA_VISIBLE_DEVICES='${GPU_ID}' OMNI_KIT_ACCEPT_EULA=YES ACCEPT_EULA=Y PRIVACY_CONSENT=Y PYTHONPATH='${REMOTE_DIR}/src' '${PY_BIN}' -u '${REMOTE_DIR}/src/dex_skydive/isaac_lab/web_server.py' --host 127.0.0.1 --port '${PORT}' --mode '${MODE}' 2>&1 | tee '${LOG_FILE}'"
+  "DEX_ISAAC_ROOT='${ISAAC_ROOT}' DEX_GRADER_LOG_DIR='${GRADER_DIR}' CUDA_VISIBLE_DEVICES='${GPU_ID}' OMNI_KIT_ACCEPT_EULA=YES PRIVACY_CONSENT='${PRIVACY_VAL}' PYTHONPATH='${REMOTE_DIR}/src' '${PY_BIN}' -u '${REMOTE_DIR}/src/dex_skydive/isaac_lab/web_server.py' --host 127.0.0.1 --port '${PORT}' --mode '${MODE}' 2>&1 | tee '${LOG_FILE}'"
 REMOTE_EOF
 
   echo "Waiting for Unitree H2 + Dual Sharpa Isaac Lab RTX server on 127.0.0.1:$PORT (takes ~20-35s to load USD & 3 RGB-D cameras)..."

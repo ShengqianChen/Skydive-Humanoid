@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-from ..action_spec import ACTION_SPEC_VERSION, build_skydive_prompt
+from ..action_spec import ACTION_SPEC_VERSION, build_skydive_prompt, validate_seed
 from ..core.cerebellum import SharpaCerebellum
 from ..core.controller import (
     FINGER_ORDER,
@@ -175,7 +175,7 @@ class BaseDexterousTask:
         self.success = False
         self.stable_seconds = 0.0
         self.last_message = "Unitree H2 + 双臂 Sharpa 22-DoF (GraspQP) 已就绪"
-        self.action_log: deque[dict[str, Any]] = deque(maxlen=200)
+        self.action_log: list[dict[str, Any]] = []
 
         self.reset(seed=self.seed)
 
@@ -261,8 +261,9 @@ class BaseDexterousTask:
                 self._evaluate_task(self.control_dt)
 
     def reset(self, seed: int | None = None) -> dict[str, Any]:
-        if seed is not None:
-            self.seed = int(seed)
+        # Validate seed & construct RNG atomically BEFORE mutating self.seed or mj_resetData().
+        next_seed, rng = validate_seed(self.seed if seed is None else seed)
+        self.seed = next_seed
         mujoco.mj_resetData(self.model, self.data)
 
         # Initialize BOTH Unitree H2 7-DoF arms to natural hovering bimanual tabletop poses!
@@ -279,7 +280,6 @@ class BaseDexterousTask:
         self.data.qvel[:] = 0.0
         mujoco.mj_forward(self.model, self.data)
 
-        rng = np.random.default_rng(self.seed)
         self._reset_task_objects(rng)
         mujoco.mj_forward(self.model, self.data)
 

@@ -152,10 +152,11 @@ def test_isaac_strict_causal_milestones_and_replayable_trace(monkeypatch):
     assert ev_e["m3_closed"] is True
     assert env.success is True
 
-    # Zero-privilege API boundary: get_state() must not leak GT coordinates
+    # API trace & state boundary: neither get_state() nor default export_trace() exposes grader GT coordinates!
     assert "objects_xyz_mm" not in env.get_state()
+    assert "grader" not in env.export_trace()
     assert "objects_xyz_mm" in env.get_grader_state()
-    assert "objects_xyz_mm" in env.export_trace()["grader"]
+    assert "objects_xyz_mm" in env.export_grader_trace()["grader"]
 
     env_orig = make_fake_isaac_env(lab_mod)
     for act, val, pay in (
@@ -396,3 +397,84 @@ def test_isaac_grasp_contact_verification_and_drop_detection(monkeypatch, preset
     assert env.holding["right"] is False
     assert env.contact_ok["right"] is False
     assert env.held_object["right"] is None
+
+
+def test_isaac_api_trace_strips_grader_and_never_leaks_objects_xyz(monkeypatch):
+    bridge = web_server.LabBridge()
+    # Even if a caller publishes a dict containing `grader`, HTTP `/api/trace` must strip it!
+    bridge.publish(
+        {"step": 1},
+        "",
+        trace={
+            "engine": "isaac_lab",
+            "mode_id": "standard",
+            "seed": 0,
+            "action_log": [{"step": 0, "action": "reset"}],
+            "grader": {"objects_xyz_mm": {"orange_cube": [450.0, -50.0, 24.0]}},
+        },
+    )
+    with TestClient(web_server.build_fastapi(bridge)) as client:
+        resp = client.get("/api/trace")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "grader" not in body
+        assert "objects_xyz_mm" not in resp.text
+
+
+def test_isaac_invalid_seed_preserves_state_and_subsequent_reset(monkeypatch):
+    lab_mod = load_lab_env_module(monkeypatch)
+    env = make_fake_isaac_env(lab_mod)
+    env.seed = 3
+    env.mode_id = "standard"
+
+    with pytest.raises(ValueError):
+        env.reset(seed=-1)
+    assert env.seed == 3
+    assert env.mode_id == "standard"
+
+    st_bad = env.execute_command("reset", payload={"seed": -1})
+    assert "参数无效" in st_bad["last_message"]
+    assert env.seed == 3
+    assert env.last_cmd_moved is False
+
+
+def test_isaac_unknown_command_preserves_used_sides_and_full_undo_stack(monkeypatch):
+    lab_mod = load_lab_env_module(monkeypatch)
+    env = make_fake_isaac_env(lab_mod)
+
+    # Fill undo stack to its 25-entry cap using right arm only
+    for _ in range(25):
+        env.execute_command("w")
+    assert len(env.undo_stack) == 25
+    assert env.used_sides == {"right"}
+    step_before = env.step_count
+
+    # Switch to left arm and send an unknown command -> MUST NOT pollute used_sides, bimanual_used, or undo_stack!
+    env.execute_command("[")
+    st_bad = env.execute_command("bad_cmd")
+    assert "未知指令" in st_bad["last_message"]
+    assert env.used_sides == {"right"}
+    assert st_bad["bimanual_used"] is False
+    assert len(env.undo_stack) == 25
+    assert env.step_count == step_before
+
+
+def test_isaac_long_episode_trace_exceeds_400_without_truncation(monkeypatch):
+    lab_mod = load_lab_env_module(monkeypatch)
+    env = make_fake_isaac_env(lab_mod)
+    env.action_log.append({"step": 0, "t": 0.0, "action": "reset", "value": "standard", "payload": {"mode": "standard", "seed": 0}})
+
+    env.execute_command("3")  # fast gear
+    for i in range(420):
+        env.execute_command("tab" if i % 2 == 0 else "3")
+
+    trace = env.export_trace()
+    assert len(trace["action_log"]) == 422  # reset + gear 3 + 420 commands (not truncated at 400!)
+    assert trace["action_log"][0]["action"] == "reset"
+    assert trace["action_log"][1]["action"] == "3"
+
+    env_replay = make_fake_isaac_env(lab_mod)
+    for row in trace["action_log"][1:]:
+        env_replay.execute_command(row["action"], row.get("value"), payload=row.get("payload"))
+    assert env_replay.gear == "fast"
+    assert env_replay.frame_mode == env.frame_mode

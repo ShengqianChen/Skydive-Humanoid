@@ -1,10 +1,15 @@
 """Unitree H2 and Sharpa Wave conventions shared by both simulators and GraspQP."""
+import os
 from typing import Literal
 
 import numpy as np
 
-DEFAULT_H2_DESC_DIR = "/data/isaac/assets/unitree_ros/robots/h2_description"
-DEFAULT_SHARPA_WAVE01_DIR = "/data/isaac/assets/sharpa-urdf-usd-xml/wave_01"
+DEFAULT_ISAAC_ROOT = os.environ.get("DEX_ISAAC_ROOT", "/data/isaac").rstrip("/")
+DEFAULT_H2_DESC_DIR = f"{DEFAULT_ISAAC_ROOT}/assets/unitree_ros/robots/h2_description"
+DEFAULT_SHARPA_WAVE01_DIR = f"{DEFAULT_ISAAC_ROOT}/assets/sharpa-urdf-usd-xml/wave_01"
+DEFAULT_H2_MJCF_OUT_DIR = f"{DEFAULT_ISAAC_ROOT}/h2_dual_sharpa_mjcf"
+DEFAULT_H2_USD_ASSET_DIR = f"{DEFAULT_ISAAC_ROOT}/h2_sharpa_assets"
+DEFAULT_GRASPQP_DUAL_CACHE = f"{DEFAULT_ISAAC_ROOT}/graspqp_dual_sharpa"
 
 SIDES: tuple[Literal["left", "right"], ...] = ("left", "right")
 ARM_JOINT_SUFFIXES = (

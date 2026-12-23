@@ -26,6 +26,7 @@ from scipy.spatial.transform import Rotation
 from ..robot import (
     ACTIVE_ARM_JOINTS,
     DEFAULT_H2_DESC_DIR,
+    DEFAULT_H2_MJCF_OUT_DIR,
     DEFAULT_SHARPA_WAVE01_DIR,
     FIXED_POSTURE_Q,
     GRASP_SITE_LOCAL,
@@ -33,8 +34,6 @@ from ..robot import (
     WRIST_MOUNT_PITCH_DEG,
     WRIST_MOUNT_POS,
 )
-
-DEFAULT_H2_MJCF_OUT_DIR = "/data/isaac/h2_dual_sharpa_mjcf"
 
 
 def _fmt_vec(v: np.ndarray | list[float] | tuple[float, ...]) -> str:

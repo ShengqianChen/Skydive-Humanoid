@@ -186,9 +186,10 @@ def build_fastapi(bridge: LabBridge) -> FastAPI:
         trace = bridge.get_trace()
         if not trace:
             raise HTTPException(status_code=503, detail="Trace not ready yet")
+        sanitized = {k: v for k, v in trace.items() if k != "grader"}
         return JSONResponse(
-            content=trace,
-            headers={"Content-Disposition": f'attachment; filename="trace_isaac_{trace.get("mode_id", "std")}_seed{trace.get("seed", 0)}.json"'},
+            content=sanitized,
+            headers={"Content-Disposition": f'attachment; filename="trace_isaac_{sanitized.get("mode_id", "std")}_seed{sanitized.get("seed", 0)}.json"'},
         )
 
     @app.post("/api/cmd")
@@ -297,11 +298,21 @@ def main() -> int:
     parser.add_argument("--mode", default="standard", choices=["standard", "dual_sort"])
     parser.add_argument("--cam-w", type=int, default=640)
     parser.add_argument("--cam-h", type=int, default=480)
+    parser.add_argument(
+        "--grader-log-dir",
+        default=os.environ.get("DEX_GRADER_LOG_DIR", ""),
+        help="Optional server-only directory to persist full benchmark grader traces (never exposed via HTTP).",
+    )
     args = parser.parse_args()
 
-    os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
-    os.environ.setdefault("ACCEPT_EULA", "Y")
-    os.environ.setdefault("PRIVACY_CONSENT", "Y")
+    # Do NOT force privacy telemetry consent; require explicit user acceptance for NVIDIA Omniverse EULA.
+    if os.environ.get("OMNI_KIT_ACCEPT_EULA", "").upper() not in ("YES", "Y", "1", "TRUE"):
+        raise SystemExit(
+            "NVIDIA Isaac Sim requires explicit Omniverse EULA acceptance. "
+            "Review https://docs.omniverse.nvidia.com/platform/latest/common/NVIDIA_Omniverse_License_Agreement.html "
+            "and export OMNI_KIT_ACCEPT_EULA=YES before launching."
+        )
+    os.environ.setdefault("PRIVACY_CONSENT", "N")
 
     from isaaclab.app import AppLauncher
 
@@ -329,6 +340,17 @@ def main() -> int:
         }
     )
 
+    grader_log_dir = Path(args.grader_log_dir) if args.grader_log_dir else None
+    if grader_log_dir is not None:
+        grader_log_dir.mkdir(parents=True, exist_ok=True)
+
+    def _persist_grader_trace() -> None:
+        if grader_log_dir is None:
+            return
+        gt_trace = env.export_grader_trace()
+        out_path = grader_log_dir / f"grader_{gt_trace['mode_id']}_seed{gt_trace['seed']}.json"
+        out_path.write_text(json.dumps(gt_trace, ensure_ascii=False, indent=2), encoding="utf-8")
+
     def _publish_bundle(state: dict[str, Any], quality: int = 82, settle_renders: int = 2) -> None:
         bundle = env.render_rgbd_bundle(quality=quality, settle_renders=settle_renders)
         bridge.publish(
@@ -338,8 +360,9 @@ def main() -> int:
             rgb_imgs=bundle["rgb_imgs"],
             depth_imgs=bundle["depth_imgs"],
             depths_m=bundle["depths_m"],
-            trace=env.export_trace(),
+            trace=env.export_trace(include_grader=False),
         )
+        _persist_grader_trace()
 
     # Warm up RTX shaders & temporal denoiser so first RGB-D frame is razor-sharp immediately
     _publish_bundle(env.get_state(), quality=84, settle_renders=6)

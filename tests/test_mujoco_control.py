@@ -346,3 +346,40 @@ def test_mujoco_session_timeout_skips_queued_command(monkeypatch, task):
         assert executed == ["w", "]"]
     finally:
         sess.close()
+
+
+def test_mujoco_invalid_seed_preserves_state_and_physics(task):
+    task.apply_command("w")
+    qpos_before = task.data.qpos.copy()
+    seed_before = task.seed
+    step_before = task.step_count
+
+    with pytest.raises(ValueError):
+        task.reset(seed=-1)
+
+    assert task.seed == seed_before
+    assert task.step_count == step_before
+    np.testing.assert_array_equal(task.data.qpos, qpos_before)
+    # Subsequent default reset() must still succeed cleanly!
+    st = task.reset()
+    assert st["seed"] == seed_before
+
+
+def test_mujoco_long_episode_trace_not_truncated_and_replays_exact(task):
+    task.reset(seed=0)
+    task.apply_command("3")  # switch to fast gear before 210 commands
+    for i in range(210):
+        task.apply_command("tab" if i % 2 == 0 else "3")
+
+    assert len(task.action_log) == 212  # reset + gear switch + 210 actions (never truncated at 200!)
+    assert task.action_log[0]["action"] == "reset"
+    assert task.action_log[1]["action"] == "3"
+    assert task.controller.gear == "3"
+    assert len(task.state()["recent_log"]) == 4  # HUD stays compact at 4 entries
+
+    saved_log = list(task.action_log)
+    task.reset(seed=0)
+    assert task.controller.gear == "2"
+    for row in saved_log[1:]:
+        task.apply_command(row["action"], row.get("payload") or {})
+    assert task.controller.gear == "3"

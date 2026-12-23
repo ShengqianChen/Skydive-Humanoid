@@ -9,7 +9,6 @@ Clean thin orchestrator delegating to modular subsystems:
 from __future__ import annotations
 
 import math
-from collections import deque
 from typing import Any, Callable, Literal, Optional, Sequence
 
 import isaaclab.sim as sim_utils
@@ -27,6 +26,7 @@ from ..action_spec import (
     build_skydive_prompt,
     parse_bimanual_delta_payload,
     resolve_preset_name,
+    validate_seed,
 )
 from ..graspqp_hand import DualSharpaGraspQPCerebellum
 from ..rgbd_perception import DepthCameraObservation
@@ -34,6 +34,7 @@ from ..robot import (
     ARM_JOINTS_BY_SIDE,
     ARM_REST_Q,
     DEFAULT_H2_DESC_DIR,
+    DEFAULT_H2_USD_ASSET_DIR,
     GRASP_SITE_LOCAL,
     HAND_JOINTS_BY_SIDE,
     SHARPA_JOINT_SUFFIXES,
@@ -114,7 +115,7 @@ class H2DualSharpaLabEnv:
 
     def __init__(
         self,
-        asset_dir: str = "/data/isaac/h2_sharpa_assets",
+        asset_dir: str = DEFAULT_H2_USD_ASSET_DIR,
         h2_desc_dir: str = DEFAULT_H2_DESC_DIR,
         left_sharpa_usd: str = DEFAULT_LEFT_SHARPA_USD,
         right_sharpa_usd: str = DEFAULT_RIGHT_SHARPA_USD,
@@ -272,8 +273,8 @@ class H2DualSharpaLabEnv:
         self.m3_closed = False
         self.success = False
         self.used_sides: set[str] = set()
-        self.action_log: deque[dict[str, Any]] = deque(maxlen=400)
-        self.last_message = "4090 Isaac Lab RTX Unitree H2 双臂实验室已就绪！按 [ 左臂 / ] 右臂 / \\ 双臂协同操控。"
+        self.action_log: list[dict[str, Any]] = []
+        self.last_message = "Isaac Lab RTX Unitree H2 双臂实验室已就绪！按 [ 左臂 / ] 右臂 / \\ 双臂协同操控。"
 
     def active_sides(self) -> tuple[str, ...]:
         return SIDES if getattr(self, "control_mode", self.active_side) == "both" else (self.active_side,)
@@ -472,11 +473,13 @@ class H2DualSharpaLabEnv:
             self.undo_stack.pop(0)
 
     def reset(self, seed: Optional[int] = None, mode: Optional[str] = None) -> None:
-        if seed is not None:
-            self.seed = int(seed)
-        if mode is not None and mode in MODES:
+        # Validate seed, RNG, and mode atomically BEFORE mutating any environment or simulator state.
+        next_seed, rng = validate_seed(self.seed if seed is None else seed)
+        if mode is not None and mode not in MODES:
+            raise ValueError(f"未知模式：{mode!r}（可选：{sorted(MODES)}）")
+        self.seed = next_seed
+        if mode is not None:
             self.mode_id = mode
-        rng = np.random.default_rng(self.seed)
 
         self.control_mode = "right"
         self.active_side = "right"
@@ -569,27 +572,53 @@ class H2DualSharpaLabEnv:
     def get_grader_state(self) -> dict[str, Any]:
         return get_grader_state(self)
 
-    def export_trace(self) -> dict[str, Any]:
-        return {
-            "engine": "isaac_lab", "action_spec_version": ACTION_SPEC_VERSION, "mode_id": self.mode_id,
-            "seed": self.seed, "success": bool(self.success), "sim_time": round(self.sim_time, 3),
-            "step_count": self.step_count, "used_sides": sorted(self.used_sides),
-            "state": self.get_state(), "grader": self.get_grader_state(), "action_log": list(self.action_log),
+    def export_trace(self, include_grader: bool = False) -> dict[str, Any]:
+        """Export replayable episode trace; omit privileged grader coordinates by default."""
+        out: dict[str, Any] = {
+            "engine": "isaac_lab",
+            "action_spec_version": ACTION_SPEC_VERSION,
+            "mode_id": self.mode_id,
+            "seed": self.seed,
+            "success": bool(self.success),
+            "sim_time": round(self.sim_time, 3),
+            "step_count": self.step_count,
+            "used_sides": sorted(self.used_sides),
+            "state": self.get_state(),
+            "action_log": list(self.action_log),
         }
+        if include_grader:
+            out["grader"] = self.get_grader_state()
+        return out
+
+    def export_grader_trace(self) -> dict[str, Any]:
+        """Server-side benchmark trace including grader ground-truth diagnostics."""
+        return self.export_trace(include_grader=True)
 
     def _cmd_reset_or_mode(self, act: str, value: Optional[str], payload: dict[str, Any]) -> bool:
         if act in ("reset", "shift+r"):
-            self.last_cmd_moved = True
             target_mode = payload.get("mode") if isinstance(payload, dict) else None
-            if target_mode not in MODES and value in MODES:
+            if target_mode is None and value in MODES:
                 target_mode = value
             if isinstance(payload, dict) and "seed" in payload and payload["seed"] is not None:
-                target_seed = int(payload["seed"])
+                raw_seed = payload["seed"]
             else:
-                target_seed = self.seed + 1 if value == "next" else self.seed
+                raw_seed = self.seed + 1 if value == "next" else self.seed
+            try:
+                target_seed, _ = validate_seed(raw_seed)
+                if target_mode is not None and target_mode not in MODES:
+                    raise ValueError(f"未知模式：{target_mode!r}")
+            except ValueError as exc:
+                self.last_cmd_moved = False
+                self.last_message = f"参数无效：{exc}"
+                return True
+            self.last_cmd_moved = True
             self.reset(seed=target_seed, mode=target_mode)
             return True
-        if act == "mode" and value in MODES:
+        if act == "mode":
+            if value not in MODES:
+                self.last_cmd_moved = False
+                self.last_message = f"参数无效：未知模式 {value!r}"
+                return True
             self.last_cmd_moved = True
             self.reset(seed=self.seed, mode=value)
             return True
@@ -807,6 +836,20 @@ class H2DualSharpaLabEnv:
             return True
         return False
 
+    def _is_recognized_motion_command(self, act: str, value: Optional[str], payload: dict[str, Any]) -> bool:
+        """Return True iff `act` maps to a valid motion/hand handler before mutating undo or stats."""
+        if act in (
+            "n", "bimanual_narrow", "narrow", "m", "bimanual_widen", "widen",
+            "bimanual_delta", "z", "loosen", "x", "tighten", "f", "g", "r", "t",
+            "space", "grasp", "smart_grasp", "c", "release", "soft_place", "place",
+        ):
+            return True
+        if act in TRANSLATION_KEY_SPECS or act in ROTATION_KEY_SPECS:
+            return True
+        raw_preset = str(value or payload.get("preset", "")) if act == "preset" else act
+        resolved = resolve_preset_name(raw_preset)
+        return resolved is not None and resolved in HAND_PRESETS_SUFFIX
+
     def execute_command(
         self,
         action: str,
@@ -829,7 +872,11 @@ class H2DualSharpaLabEnv:
         if act in ("p", "undo"):
             return self._handle_undo(value, on_frame)
 
-        # Strictly validate parameterized payloads BEFORE mutating undo stack, step_count, or joints
+        # Reject unknown commands & invalid payloads BEFORE touching undo_stack, step_count, or used_sides!
+        if not self._is_recognized_motion_command(act, value, payload):
+            self.last_message = f"未知指令：{action}"
+            return self.get_state()
+
         parsed_bimanual_delta: tuple[dict[str, np.ndarray], dict[str, np.ndarray]] | None = None
         if act == "bimanual_delta":
             try:
@@ -867,13 +914,6 @@ class H2DualSharpaLabEnv:
             self.last_message = self.smooth_release(side=None if cmode == "both" else self.active_side, on_frame=on_frame)
             self._record_action("c", value)
             return self.get_state()
-
-        # Unknown command: roll back speculative undo entry & step count
-        if self.undo_stack:
-            self.undo_stack.pop()
-        self.step_count = max(0, self.step_count - 1)
-        self.last_cmd_moved = False
-        self.last_message = f"未知指令：{action}"
         return self.get_state()
 
     def _handle_undo(self, value: Optional[str], on_frame: Optional[Callable[[], None]]) -> dict[str, Any]:

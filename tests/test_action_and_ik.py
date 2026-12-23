@@ -148,3 +148,32 @@ def test_invalid_bimanual_delta_payload_rejected_cleanly_both_engines(monkeypatc
         np.testing.assert_array_equal(env.arm_q_cmd["right"], aqR0)
         np.testing.assert_array_equal(env.target_pos["left"], tpL0)
         np.testing.assert_array_equal(env.target_pos["right"], tpR0)
+
+
+def test_validate_seed_rejects_invalid_values():
+    from dex_skydive.action_spec import validate_seed
+
+    s, rng = validate_seed(7)
+    assert s == 7 and rng is not None
+    for bad in (-1, -99, True, False, 1.5, "0", None):
+        with pytest.raises(ValueError):
+            validate_seed(bad)
+
+
+def test_dex_isaac_root_env_overrides_all_default_paths(monkeypatch):
+    import importlib
+
+    import dex_skydive.robot as robot_mod
+
+    monkeypatch.setenv("DEX_ISAAC_ROOT", "/mnt/custom_ssd/isaac")
+    reloaded = importlib.reload(robot_mod)
+    try:
+        assert reloaded.DEFAULT_ISAAC_ROOT == "/mnt/custom_ssd/isaac"
+        assert reloaded.DEFAULT_H2_DESC_DIR.startswith("/mnt/custom_ssd/isaac/assets/")
+        assert reloaded.DEFAULT_SHARPA_WAVE01_DIR.startswith("/mnt/custom_ssd/isaac/assets/")
+        assert reloaded.DEFAULT_H2_MJCF_OUT_DIR == "/mnt/custom_ssd/isaac/h2_dual_sharpa_mjcf"
+        assert reloaded.DEFAULT_H2_USD_ASSET_DIR == "/mnt/custom_ssd/isaac/h2_sharpa_assets"
+        assert reloaded.DEFAULT_GRASPQP_DUAL_CACHE == "/mnt/custom_ssd/isaac/graspqp_dual_sharpa"
+    finally:
+        monkeypatch.delenv("DEX_ISAAC_ROOT", raising=False)
+        importlib.reload(robot_mod)

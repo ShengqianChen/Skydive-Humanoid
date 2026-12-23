@@ -143,6 +143,16 @@ def resolve_preset_name(raw: str) -> str | None:
     return None
 
 
+def validate_seed(seed: Any) -> tuple[int, np.random.Generator]:
+    """Strictly validate a non-negative integer seed and build its RNG before any state mutation."""
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)):
+        raise ValueError(f"seed 必须为非负整数（收到 {seed!r}）")
+    s = int(seed)
+    if s < 0:
+        raise ValueError(f"seed 必须为非负整数（收到 {s}）")
+    return s, np.random.default_rng(s)
+
+
 def parse_vec3_finite(
     raw: Any,
     field: str,
