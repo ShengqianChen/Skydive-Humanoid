@@ -185,7 +185,7 @@ python examples/agent_client.py --url http://127.0.0.1:8766 --engine isaac
 
 <a id="h2-bimanual"></a>
 
-## 双臂灵巧操作：宇树 Unitree H2 + 双 Sharpa Wave（`dex-skydive/`）
+## 双臂灵巧操作：宇树 Unitree H2 + 双 Sharpa Wave
 
 面向 VLM / GUI Agent 的 **Unitree H2 + 双 Sharpa Wave（58 自由度）**双臂灵巧操作平台，同时支持 **NVIDIA Isaac Lab 2.3 (RTX)** 与 **MuJoCo 3.5**。
 
@@ -218,7 +218,7 @@ python examples/agent_client.py --url http://127.0.0.1:8766 --engine isaac
       <sub><b>六路机载 RGB-D 同步画面</b>（头部 + 左右腕下掌心）</sub>
     </td>
     <td width="56%" align="center">
-      <img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" alt="DexSkydive Web 控制台" width="100%" /><br/>
+      <img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" alt="Unitree H2 + 双 Sharpa Web 控制台" width="100%" /><br/>
       <sub><b>实时 Web 控制台</b>（<code>E_fc=0.05</code> · 8 接触点 · <code>0.0mm</code> 穿模）</sub>
     </td>
   </tr>
@@ -238,7 +238,7 @@ python examples/agent_client.py --url http://127.0.0.1:8766 --engine isaac
 <summary><b>系统架构</b></summary>
 <br/>
 <p align="center">
-  <img src="dex-skydive/docs/assets/architecture.svg" alt="DexSkydive 系统架构图" width="100%" />
+  <img src="dex-skydive/docs/assets/architecture.svg" alt="Unitree H2 + 双 Sharpa 系统架构图" width="100%" />
 </p>
 </details>
 
@@ -294,6 +294,6 @@ MuJoCo（`:8765`）与 Isaac Lab（`:8766`）语义完全一致：
 
 ## 致谢与许可
 
-项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i 与 [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 灵巧手。`dex-skydive/` 子项目另基于 [宇树 H2](https://github.com/unitreerobotics/unitree_ros)、[Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml)、[ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp) 与 [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab)。
+项目基于 [MuJoCo](https://github.com/google-deepmind/mujoco)、源策未来的 [Anchor 1](https://github.com/ArchonRobotics/anchor)、[宇树 G1 与 H2](https://github.com/unitreerobotics/unitree_ros)（`unitree_sdk2py`）、Intel RealSense D455/D435i、[BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) 与 [Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml) 灵巧手、[ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp) 及 [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab)。
 
-原创软件采用 [Apache 2.0](LICENSE) 许可，`dex-skydive/` 子项目采用 [MIT License](dex-skydive/LICENSE) 许可（引用元数据见 [`dex-skydive/CITATION.cff`](dex-skydive/CITATION.cff)）。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。
+原创软件采用 [Apache 2.0](LICENSE) 许可，Unitree H2 + 双 Sharpa Wave 模块（`dex-skydive/`）采用 [MIT License](dex-skydive/LICENSE) 许可（引用元数据见 [`dex-skydive/CITATION.cff`](dex-skydive/CITATION.cff)）。随仓库提供的 Anchor 1 权重和模型专用元数据适用 [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE)，**仅限非商业使用**。各组件来源和许可见 [NOTICE.md](NOTICE.md)。

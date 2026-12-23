@@ -184,7 +184,7 @@ Give the agent access to the running console and a goal such as the following.
 
 <a id="h2-bimanual"></a>
 
-## Bimanual Dexterous Manipulation: Unitree H2 + Dual Sharpa Wave (`dex-skydive/`)
+## Bimanual Dexterous Manipulation: Unitree H2 + Dual Sharpa Wave
 
 Bimanual dexterous manipulation for **Unitree H2 + Dual Sharpa Wave (58-DoF)** using onboard RGB-D — running identically on **NVIDIA Isaac Lab 2.3 (RTX)** and **MuJoCo 3.5**.
 
@@ -217,7 +217,7 @@ Head Ego (`25–135 cm`) + Left & Right Palmar Wrist (`4–65 cm`) RGB-D cameras
       <sub><b>6-Stream Onboard RGB-D</b> (Ego + L/R Palmar Wrist)</sub>
     </td>
     <td width="56%" align="center">
-      <img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" alt="DexSkydive Web Cockpit" width="100%" /><br/>
+      <img src="dex-skydive/docs/assets/rgbd_cockpit_6view.jpg" alt="Unitree H2 + Dual Sharpa Web Cockpit" width="100%" /><br/>
       <sub><b>Web Cockpit</b> (<code>E_fc=0.05</code> · 8 contacts · <code>0.0mm</code> penetration)</sub>
     </td>
   </tr>
@@ -237,7 +237,7 @@ Head Ego (`25–135 cm`) + Left & Right Palmar Wrist (`4–65 cm`) RGB-D cameras
 <summary><b>System Architecture</b></summary>
 <br/>
 <p align="center">
-  <img src="dex-skydive/docs/assets/architecture.svg" alt="DexSkydive Architecture" width="100%" />
+  <img src="dex-skydive/docs/assets/architecture.svg" alt="Unitree H2 + Dual Sharpa System Architecture" width="100%" />
 </p>
 </details>
 
@@ -293,6 +293,6 @@ See [`dex-skydive/examples/agent_client.py`](dex-skydive/examples/agent_client.p
 
 ## Credits and licenses
 
-The console uses [MuJoCo](https://github.com/google-deepmind/mujoco), [Anchor 1](https://github.com/ArchonRobotics/anchor) by Archon Robotics, [Unitree G1](https://github.com/unitreerobotics/unitree_ros) (`unitree_sdk2py`), Intel RealSense D455/D435i, and [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) hands. The `dex-skydive/` subproject additionally uses [Unitree H2](https://github.com/unitreerobotics/unitree_ros), [Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml), [ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp), and [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab).
+Skydive-Humanoid uses [MuJoCo](https://github.com/google-deepmind/mujoco), [Anchor 1](https://github.com/ArchonRobotics/anchor) by Archon Robotics, [Unitree G1 & H2](https://github.com/unitreerobotics/unitree_ros) (`unitree_sdk2py`), Intel RealSense D455/D435i, [BrainCo Revo2Touch](https://github.com/BrainCoTech/revo2_description) hands, [Sharpa Wave](https://github.com/sharpa-robotics/sharpa-urdf-usd-xml) hands, [ETH RSL `graspqp`](https://github.com/leggedrobotics/graspqp), and [NVIDIA Isaac Lab](https://github.com/isaac-sim/IsaacLab).
 
-The original software is available under [Apache 2.0](LICENSE); the `dex-skydive/` subproject is available under the [MIT License](dex-skydive/LICENSE) (citation metadata in [`dex-skydive/CITATION.cff`](dex-skydive/CITATION.cff)). The bundled Anchor 1 weights and model-specific metadata are subject to [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE) for **noncommercial use**. See [component credits and terms](NOTICE.md).
+The original software is available under [Apache 2.0](LICENSE); the Unitree H2 + Dual Sharpa Wave module (`dex-skydive/`) is available under the [MIT License](dex-skydive/LICENSE) (citation metadata in [`dex-skydive/CITATION.cff`](dex-skydive/CITATION.cff)). The bundled Anchor 1 weights and model-specific metadata are subject to [CC BY-NC 4.0](g1_real2sim_anchor1_skydive_kit/policy/LICENSE) for **noncommercial use**. See [component credits and terms](NOTICE.md).
