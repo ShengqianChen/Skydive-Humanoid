@@ -49,8 +49,8 @@
   </tr>
   <tr>
     <td width="34%" align="center" valign="top">
-      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" width="320" alt="Unitree H2 + Dual Sharpa Wave 3-step bimanual drawer organization in NVIDIA Isaac Lab RTX."></a>
-      <br><strong>Unitree H2 + Dual Sharpa · Bimanual</strong>
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="docs/media/h2-bimanual.webp" width="320" alt="Unitree H2 + Dual Sharpa Wave third-person 3-step bimanual drawer organization."></a>
+      <br><strong>Unitree H2 + Dual Sharpa · Third person</strong>
       <br><a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">Third-person bimanual run · 00:53</a>
     </td>
     <td width="33%" align="center" valign="top">
@@ -200,13 +200,18 @@ Bimanual dexterous manipulation for **Unitree H2 + Dual Sharpa Wave (58-DoF)** u
 
 Full 3-step bimanual drawer organization on **NVIDIA Isaac Lab 2.3 (RTX)**: left hand pulls open the drawer, right hand aligns and grasps the target cube via fixed-wrist RGB-D **GraspQP**, and left hand closes the drawer.
 
-<p align="center">
-  <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" alt="Bimanual Drawer Organizer Demo" width="88%" /></a>
-</p>
-
-<p align="center">
-  <sub><a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">Watch full third-person video · 1440×1080 · 00:53</a></sub>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual"><img src="docs/media/h2-bimanual.webp" alt="Unitree H2 + Dual Sharpa Third-Person Bimanual Demo" width="100%" /></a><br/>
+      <sub><b>Third-Person View</b> · <a href="https://shengqianchen.github.io/Skydive-Humanoid/#h2-bimanual">Watch full MP4 (1440×1080 · 00:53)</a></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="dex-skydive/docs/assets/demo_bimanual_organizer.gif" alt="Bimanual Drawer Organizer 3-View Demo" width="100%" /><br/>
+      <sub><b>3-View Organizer Showcase</b> (Isaac Lab RTX)</sub>
+    </td>
+  </tr>
+</table>
 
 <a id="h2-rgbd-cockpit"></a>
 
